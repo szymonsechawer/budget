@@ -120,7 +120,7 @@ details.more[open] summary{margin-bottom:6px}
 .am{background:var(--bg-medium);border-radius:10px;padding:4px 8px;min-width:96px;text-align:center;display:flex;flex-direction:column;gap:1px}
 .am b{font-size:13.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .am i{font-style:normal;font-size:10.5px;color:var(--text-muted);white-space:nowrap}
-.r.paid .rn{color:var(--text-muted)}.r.paid .am i{color:var(--ok)}
+.r.paid .rn{color:var(--text-light)}.r.paid .am i{color:var(--ok)}
 .tag{display:inline-block;font-size:11px;border-radius:6px;padding:1px 6px;background:var(--bg-medium);border:1px solid var(--border);color:var(--text-light);margin-right:4px}
 .sumr{display:flex;justify-content:space-between;padding:12px 10px 4px;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums}
 .empty{color:var(--text-muted);text-align:center;padding:22px 10px;border:1px dashed var(--border);border-radius:8px}
@@ -190,7 +190,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='2.6';
+const APP_VERSION='2.7';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -343,8 +343,7 @@ function vSum(m){
   </div>`;
 }
 function row(x,sec,i){
-  let cmp='';if(sec!=='inc'&&M()){const av=prevAvg(x.n,M().k);if(av!=null){const df=r2(x.a-av);cmp=Math.abs(df)<1?'<span class="dv">= jak zwykle</span>':`<span class="dv ${df>0?'up':'dn2'}">${df>0?'↑':'↓'} ${zlr(Math.abs(df))}</span> ${df>0?'ponad':'poniżej'} średniej`}}
-  const meta=[...(x.t||[]).map(g=>'<span class="tg">'+esc(g)+'</span>'),x.d?esc(x.d):'',cmp].filter(Boolean).join(' · ');
+  const meta=[...(x.t||[]).map(g=>'<span class="tg">'+esc(g)+'</span>'),x.d?esc(x.d):''].filter(Boolean).join(' · ');
   const ck=sec==='inc'?'':locked()?`<span class="ck lk${x.p?' on':''}" aria-hidden="true">${x.p?CHK:''}</span>`:`<button class="ck${x.p?' on':''}" data-pay="${i}" aria-label="${x.p?'Opłacone':'Nieopłacone'}">${x.p?'<svg class="i" viewBox="0 0 24 24" style="width:18px"><path d="m5 12 5 5 9-10"/></svg>':''}</button>`;
   return `<div class="r${x.p&&sec!=='inc'?' paid':''}" data-ed="${i}">${ck}<div class="rt"><span class="rn">${esc(x.n)}</span>${meta?`<span class="rs">${meta}</span>`:''}</div><div class="am"><b>${zl(x.a)}</b><i>${sec==='inc'?'wpływ':x.p?'✓ opłacone':'do zapłaty'}</i></div></div>`;
 }
@@ -375,7 +374,7 @@ function donut(parts,cols,sz,l1,l2){
 function zlr(v){return zl(Math.round(v)).replace(',00','')}
 function prevAvg(name,k){const n=name.trim().toLowerCase(),v=[];S.months.forEach(m=>{if(m.k<k)[...m.fix,...m.irr].forEach(x=>{if(x.n.trim().toLowerCase()===n)v.push(+x.a||0)})});return v.length?r2(v.reduce((s,a)=>s+a,0)/v.length):null}
 function itemsOf(m){return [...m.fix,...m.irr]}
-let detSel=null;
+let detSel=null,pieTag='';
 function vDet(){
   const y=detSel.y,ms=S.months.filter(m=>m.k.startsWith(y)).slice().reverse();
   const match=x=>detSel.type==='tag'?(detSel.v==='Bez tagu'?!(x.t&&x.t.length):(x.t||[]).includes(detSel.v)):x.n.trim()===detSel.v;
@@ -420,7 +419,10 @@ function vStat(){
   const rate=x=>x.inc?(x.inc-x.exp)/x.inc*100:0,last=ms.reduce((a,x)=>!a||x.k>a.k?x:a,null),lastRate=rate(last),avgRate=n?ms.reduce((s,x)=>s+rate(x),0)/n:0;
   const dear=ms.reduce((a,x)=>!a||x.exp>a.exp?x:a,null),rich=ms.reduce((a,x)=>!a||x.inc>a.inc?x:a,null);
   let big=null;ms.forEach(x=>itemsOf(x.m).forEach(it=>{if(!big||it.a>big.a)big={a:+it.a||0,n:it.n,k:x.k}}));
-  const pb={};ms.forEach(x=>itemsOf(x.m).forEach(it=>{const keys=S.tags.length?((it.t&&it.t.length)?[it.t[0]]:['Bez tagu']):[it.n.trim()];keys.forEach(k=>{pb[k]=r2((pb[k]||0)+(+it.a||0))})}));
+  const pt=S.tags.includes(pieTag)||pieTag==='Bez tagu'?pieTag:'';
+  const inTag=it=>pt==='Bez tagu'?!(it.t&&it.t.length):(it.t||[]).includes(pt);
+  const pb={};ms.forEach(x=>itemsOf(x.m).forEach(it=>{if(pt&&!inTag(it))return;const keys=pt||!S.tags.length?[it.n.trim()]:((it.t&&it.t.length)?[it.t[0]]:['Bez tagu']);keys.forEach(k=>{pb[k]=r2((pb[k]||0)+(+it.a||0))})}));
+  const pieTot=r2(Object.values(pb).reduce((s,v)=>s+v,0)),pieMode=pt||!S.tags.length?'name':'tag';
   let pie=Object.entries(pb).sort((a,b)=>b[1]-a[1]);if(pie.length>8){const rest=pie.slice(7).reduce((s,p)=>s+p[1],0);pie=[...pie.slice(0,7),['Pozostałe',r2(rest)]]}
   const sb={};ms.forEach(x=>x.m.inc.forEach(it=>{const k=it.n.trim();sb[k]=r2((sb[k]||0)+(+it.a||0))}));const src=Object.entries(sb).sort((a,b)=>b[1]-a[1]);
   const by={};ms.forEach(x=>[...x.m.fix,...x.m.irr].forEach(it=>{const keys=mode==='tag'?((it.t&&it.t.length)?it.t:['Bez tagu']):[it.n.trim()];keys.forEach(key=>{by[key]=r2((by[key]||0)+(+it.a||0))})}));
@@ -440,8 +442,10 @@ function vStat(){
   <div class="t"><small>Najdroższy miesiąc</small><b class="c2" style="font-size:18px">${esc(MN[+dear.k.slice(5)-1])}</b><div class="sub"><span>${zl(dear.exp)}</span></div></div>
   <div class="t"><small>Najwyższy dochód</small><b class="pos" style="font-size:18px">${esc(MN[+rich.k.slice(5)-1])}</b><div class="sub"><span>${zl(rich.inc)}</span></div></div>
   ${big?`<div class="t w"><small>Największa pozycja w roku</small><b>${zl(big.a)}</b><div class="sub"><span>${esc(big.n)} · ${esc(MN[+big.k.slice(5)-1])}</span></div></div>`:''}
-  <div class="t w"><small>Na co idą pieniądze · ${S.tags.length?'według tagów':'według nazw'}</small><div class="dn">${donut(pie.map(p=>p[1]),PAL,170,'WYDATKI',zlr(exp))}</div>
-   <div class="lg">${pie.map(([n,v],i)=>`<div data-det="${S.tags.length?'tag':'name'}|${esc(n)}"><i style="background:${PAL[i%PAL.length]}"></i><span>${esc(n)}</span><b>${exp?Math.round(v/exp*100):0}% · ${zl(v)}</b></div>`).join('')}</div>
+  <div class="t w"><small>Na co idą pieniądze</small>
+   ${S.tags.length?`<select class="en" id="pie-tag" style="margin:8px 0 2px"><option value="">Wszystkie tagi</option>${S.tags.map(g=>`<option value="${esc(g)}"${g===pt?' selected':''}>${esc(g)}</option>`).join('')}<option value="Bez tagu"${pt==='Bez tagu'?' selected':''}>Bez tagu</option></select>`:''}
+   <div class="dn">${donut(pie.map(p=>p[1]),PAL,170,pt?pt.toUpperCase().slice(0,14):'WYDATKI',zlr(pieTot))}</div>
+   <div class="lg">${pie.map(([n,v],i)=>`<div data-det="${pieMode}|${esc(n)}"><i style="background:${PAL[i%PAL.length]}"></i><span>${esc(n)}</span><b>${pieTot?Math.round(v/pieTot*100):0}% · ${zl(v)}</b></div>`).join('')||'<span class="rs">Brak wydatków z tym tagiem.</span>'}</div>
    ${S.tags.length?'':'<p class="hint">Dodaj tagi w Ustawieniach, a wykres pogrupuje wydatki według nich.</p>'}</div>
   <div class="two"><div class="t"><small>Stałe i nieregularne</small><div class="dn">${donut([fix,irr],['#3b8fd9','#e0a43c'],128,'STAŁE',(exp?Math.round(fix/exp*100):0)+'%')}</div>
    <div class="lg"><div><i style="background:#3b8fd9"></i><span>Stałe</span><b>${zlr(fix)}</b></div><div><i style="background:#e0a43c"></i><span>Nieregularne</span><b>${zlr(irr)}</b></div></div></div>
@@ -633,6 +637,7 @@ async function copyCsv(){
 
 // ---------- zdarzenia ----------
 $('#tadd').onclick=()=>editItem(view in SECL?view:'irr',null);
+$('#main').addEventListener('change',e=>{if(e.target.id==='pie-tag'){pieTag=e.target.value;const st=$('#main').scrollTop;render();$('#main').scrollTop=st}});
 $('#main').addEventListener('click',e=>{
   const t=e.target.closest('[data-hm],[data-upay],[data-sumed],[data-pay],[data-ed],[data-add],[data-y],[data-det],[data-tag],[data-top],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
   if(d.hm){const now=Date.now();if(lastTap.k==='h'+d.hm&&now-lastTap.t<400){lastTap={k:null,t:0};cur=d.hm;view='sum';render();$('#main').scrollTop=0;return}
