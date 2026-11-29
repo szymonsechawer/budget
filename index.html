@@ -203,7 +203,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='4.3';
+const APP_VERSION='4.4';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -681,13 +681,13 @@ function spendDlg(sec,i){
     <div class="tiles" style="margin-bottom:10px"><div class="t"><small>Przeznaczone</small><b style="font-size:18px">${zl(x.a)}</b></div><div class="t"><small>Zostało</small><b class="${lf<0?'neg':'pos'}" style="font-size:18px">${zl(lf)}</b></div>
      <div class="t w"><small>Wydane · ${(x.sp||[]).length} ${(n=>n===1?'wpis':(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?'wpisy':'wpisów')((x.sp||[]).length)}</small><div class="trk"><i class="${lf<0?'over':''}" style="width:${x.a?Math.min(100,sp/x.a*100):0}%"></i></div><div class="sub" style="margin-top:5px"><span>${zl(sp)}${x.a?' · '+Math.round(sp/x.a*100)+'%':''}</span></div></div></div>
     ${ro?'':`<div class="fr"><label for="fa">Kwota (zł)</label><input class="en" id="fa" inputmode="decimal" placeholder="np. 245,60"></div>
-    <div class="fr"><label for="fd">Opis</label><input class="en" id="fd" placeholder="np. Biedronka, Orlen"></div>`}
+`}
     ${(x.sp||[]).length?`<div class="lbl">Wpisy</div><div class="grp spl">${(x.sp||[]).map((e,j)=>({e,j})).reverse().map(({e,j})=>`<div class="sr"><span class="sn">${esc(e.d||'Wydatek')}<span class="rs" style="display:block">${esc(e.dt||'')}</span></span><span class="sv">${zl(e.a)}</span>${ro?'':`<button type="button" class="x" data-del="${j}" aria-label="Usuń wpis">×</button>`}</div>`).join('')}</div>`:'<p class="hint">Brak wpisów – dodaj, ile już wydałeś z tej kwoty.</p>'}
     </div><div class="mft"><button type="button" class="btn sec" id="fx">Zamknij</button>${ro?'':'<button class="btn">+ Dodaj</button>'}</div></form>`,el=>{
       el.querySelector('#fx').onclick=()=>{close();render()};
       el.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{remember();x.sp.splice(+b.dataset.del,1);save();render();draw()});
       el.querySelector('#fm').onsubmit=e=>{e.preventDefault();if(ro)return;const a=num(el.querySelector('#fa').value);if(isNaN(a)||!a){toast('Podaj kwotę');return}
-        x.sp=x.sp||[];const dt=new Date();x.sp.push({a:Math.abs(a),d:el.querySelector('#fd').value.trim(),dt:dt.toLocaleDateString('pl-PL',{day:'numeric',month:'short'})+', '+dt.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})});
+        x.sp=x.sp||[];const dt=new Date();x.sp.push({a:Math.abs(a),d:'',dt:dt.toLocaleDateString('pl-PL',{day:'numeric',month:'short'})+', '+dt.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})});
         save();render();draw();setTimeout(()=>{const f=$('#fa');if(f)f.focus()},50)};
     });};
   draw();
