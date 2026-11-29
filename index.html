@@ -93,7 +93,8 @@ details.more[open] summary{margin-bottom:6px}
 .lg{display:grid;gap:2px}.lg div{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:2px 0}
 .lg i{width:10px;height:10px;border-radius:3px}.lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg b{font-size:12px!important;margin:0!important;color:var(--text-muted);font-weight:600;white-space:nowrap}
 .lg div[data-det]{cursor:pointer}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;grid-column:span 2}.two .t{padding:10px}.two .lg div{font-size:11.5px}
+.two{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;grid-column:span 2}
+@media(min-width:620px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .lnc{width:100%;height:auto;display:block;margin-top:6px}
 .dv{font-weight:700}.dv.up{color:var(--danger)}.dv.dn2{color:var(--ok)}
 .gl div[data-det]{cursor:pointer}
@@ -192,7 +193,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='2.9';
+const APP_VERSION='3.0';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -403,10 +404,10 @@ function pieTiles(mlist,label){
    <div class="dn">${donut(pie.map(p=>p[1]),PAL,170,pt?pt.toUpperCase().slice(0,14):'WYDATKI',zlr(pieTot))}</div>
    <div class="lg">${pie.map(([n,v],i)=>`<div data-det="${pieMode}|${esc(n)}"><i style="background:${PAL[i%PAL.length]}"></i><span>${esc(n)}</span><b>${pieTot?Math.round(v/pieTot*100):0}% · ${zl(v)}</b></div>`).join('')||'<span class="rs">Brak wydatków z tym tagiem.</span>'}</div>
    ${S.tags.length?'':'<p class="hint">Dodaj tagi w Ustawieniach, a wykres pogrupuje wydatki według nich.</p>'}</div>
-  <div class="two"><div class="t"><small>Stałe i nieregularne</small><div class="dn">${donut([fix,irr],['#3b8fd9','#e0a43c'],128,'STAŁE',(exp?Math.round(fix/exp*100):0)+'%')}</div>
-   <div class="lg"><div><i style="background:#3b8fd9"></i><span>Stałe</span><b>${zlr(fix)}</b></div><div><i style="background:#e0a43c"></i><span>Nieregularne</span><b>${zlr(irr)}</b></div></div></div>
-   <div class="t"><small>Skąd są dochody</small><div class="dn">${donut(src.map(s=>s[1]),PAL,128,'DOCHODY',y)}</div>
-   <div class="lg">${src.map(([n,v],i)=>`<div><i style="background:${PAL[i%PAL.length]}"></i><span>${esc(n)}</span><b>${inc?Math.round(v/inc*100):0}%</b></div>`).join('')}</div></div></div>`;
+  <div class="two"><div class="t"><small>Stałe i nieregularne</small><div class="dn">${donut([fix,irr],['#3b8fd9','#e0a43c'],150,'WYDATKI',y)}</div>
+   <div class="lg"><div><i style="background:#3b8fd9"></i><span>Stałe</span><b>${zl(fix)} · ${exp?Math.round(fix/exp*100):0}%</b></div><div><i style="background:#e0a43c"></i><span>Nieregularne</span><b>${zl(irr)} · ${exp?Math.round(irr/exp*100):0}%</b></div></div></div>
+   <div class="t"><small>Skąd są dochody</small><div class="dn">${donut(src.map(s=>s[1]),PAL,150,'DOCHODY',y)}</div>
+   <div class="lg">${src.map(([n,v],i)=>`<div><i style="background:${PAL[i%PAL.length]}"></i><span>${esc(n)}</span><b>${zl(v)} · ${inc?Math.round(v/inc*100):0}%</b></div>`).join('')}</div></div></div>`;
 }
 function vCharts(){
   const ms=[...S.months].slice(0,avgN).reverse().map(m=>({k:m.k,...calc(m)})),mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.exp)));
