@@ -194,7 +194,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='3.3';
+const APP_VERSION='3.4';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -339,7 +339,7 @@ function perDay(m,c){
   else if(m.k>ym){days=last;lbl='Cały miesiąc · '+days+' dni'}
   else return '';
   const v=r2(c.bal/days);
-  return `<div class="t w"><small>Wolne na dzień · ${lbl}</small><b class="${v<0?'neg':'pos'}">${zl(v)} / dzień</b><div class="sub"><span>${v<0?'Wydatki przekraczają dochody – brakuje '+zl(-c.bal)+' do końca miesiąca':'tyle możesz wydać dziennie, żeby po wszystkich opłatach zostało 0 zł'}</span></div></div>`;
+  return `<div class="t w"><small>Wolne na dzień · ${lbl}</small><b class="${v<0?'neg':''}">${zl(v)} / dzień</b><div class="sub"><span>${v<0?'Wydatki przekraczają dochody – brakuje '+zl(-c.bal)+' do końca miesiąca':'tyle możesz wydać dziennie, żeby po wszystkich opłatach zostało 0 zł'}</span></div></div>`;
 }
 function vSum(m){
   const c=calc(m),base=Math.max(c.inc,c.exp)||1,free=Math.max(c.bal,0);
