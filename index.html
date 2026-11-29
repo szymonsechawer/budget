@@ -204,7 +204,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='5.0';
+const APP_VERSION='5.1';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -286,31 +286,42 @@ function storageInfo(){
 }
 const fname=()=>'budget.json';
 function markSaved(){dirty=false;try{localStorage.setItem(LSF,new Date().toISOString())}catch(e){}render()}
+let fileH=null;
+async function loadHandle(){try{fileH=(await idbGet('fh'))||null}catch(e){fileH=null}}
+async function keepHandle(h){fileH=h;try{await idbPut('fh',h)}catch(e){}}
+async function writeHandle(h,json){
+  if(h.queryPermission&&(await h.queryPermission({mode:'readwrite'}))!=='granted'){if((await h.requestPermission({mode:'readwrite'}))!=='granted')return false}
+  const w=await h.createWritable();await w.write(json);await w.close();return true;
+}
 async function saveFile(){
   const json=JSON.stringify({...S,app:'budzet',saved:new Date().toISOString()},null,1);
   const blob=new Blob([json],{type:'application/json'});
+  if(fileH&&fileH.createWritable){try{if(await writeHandle(fileH,json)){markSaved();toast('Nadpisano plik '+(fileH.name||fname()));return}}catch(e){if(e&&e.name==='AbortError')return}}
   if(window.showSaveFilePicker){
-    try{const h=await showSaveFilePicker({suggestedName:fname(),types:[{description:'budget JSON',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(json);await w.close();markSaved();toast('Zapisano do pliku');return}
+    try{const h=await showSaveFilePicker({suggestedName:fname(),types:[{description:'budget JSON',accept:{'application/json':['.json']}}]});await keepHandle(h);const w=await h.createWritable();await w.write(json);await w.close();markSaved();toast('Zapisano do pliku');return}
     catch(e){if(e&&e.name==='AbortError')return}
   }
   const file=new File([blob],fname(),{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){
-    try{await navigator.share({files:[file],title:'budget – kopia danych'});markSaved();toast('Plik gotowy – wybierz „Zachowaj w Plikach”');return}
+    try{await navigator.share({files:[file],title:'budget – kopia danych'});markSaved();modal(`<div class="mhd">Zapis pliku</div><div class="mbd"><p style="margin:0 0 8px">iPhone nie pozwala aplikacjom z przeglądarki nadpisać pliku samodzielnie. Żeby zastąpić starą kopię:</p><ol style="margin:0;padding-left:20px;line-height:1.6"><li>wybierz <b>Zachowaj w Plikach</b>,</li><li>otwórz <b>ten sam folder</b> co poprzednio,</li><li>dotknij <b>Zachowaj</b>, a potem <b>Zastąp</b>.</li></ol></div><div class="mft"><button class="btn" id="fx">OK</button></div>`,el=>{el.querySelector('#fx').onclick=close});return}
     catch(e){if(e&&e.name==='AbortError')return}
   }
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
   markSaved();toast('Pobrano plik '+fname());
 }
-function openFile(){$('#fopen').value='';$('#fopen').click()}
-$('#fopen').onchange=async e=>{
-  const f=e.target.files[0];if(!f)return;
+async function openFile(){
+  if(window.showOpenFilePicker){try{const [h]=await showOpenFilePicker({types:[{description:'budget JSON',accept:{'application/json':['.json']}}]});const f=await h.getFile();await keepHandle(h);return readFile(f)}catch(e){if(e&&e.name==='AbortError')return}}
+  $('#fopen').value='';$('#fopen').click();
+}
+$('#fopen').onchange=e=>{const f=e.target.files[0];if(f)readFile(f)};
+async function readFile(f){
   let d;try{d=JSON.parse(await f.text())}catch(err){toast('To nie jest poprawny plik JSON');return}
   if(!d||!Array.isArray(d.months)){toast('Ten plik nie zawiera danych budżetu');return}
   const has=S.months.length;
   const go=()=>{remember();S={v:2,months:migrate(d).months,tags:d.tags||[],goals:d.goals||[],settings:d.settings||{theme:''},payers:d.payers||[]};S.months.sort((a,b)=>b.k.localeCompare(a.k));cur=S.months[0]?.k;view='sum';save();markSaved();close();toast('Wczytano '+S.months.length+' mies. z pliku',true)};
   if(!has)return go();
   modal(`<div class="mhd">Otworzyć plik?</div><div class="mbd"><p style="margin:0">Dane z pliku <b>${esc(f.name)}</b> (${d.months.length} mies.) zastąpią to, co masz teraz w aplikacji (${S.months.length} mies.).</p><p class="hint">Po wczytaniu możesz to cofnąć przyciskiem „Cofnij”.</p></div><div class="mft"><button class="btn sec" id="fx">Anuluj</button><button class="btn" id="fgo">Wczytaj</button></div>`,el=>{el.querySelector('#fx').onclick=close;el.querySelector('#fgo').onclick=go});
-};
+}
 function lastSaved(){let v='';try{v=localStorage.getItem(LSF)||''}catch(e){}if(!v||v==='0')return dirty?'niezapisane zmiany':'jeszcze nie zapisano';const d=new Date(v);return isNaN(d)?'':d.toLocaleDateString('pl-PL',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'})}
 function commit(msg,canUndo){render();save();if(msg)toast(msg,canUndo)}
 function remember(){undo=snap()}
@@ -829,7 +840,7 @@ $('#main').addEventListener('click',e=>{
 });
 
 render();
-loadStored();
+loadStored();loadHandle();
 if(location.search.includes('upd=')){history.replaceState(null,'',location.pathname);setTimeout(()=>toast('Zaktualizowano do wersji '+APP_VERSION),600)}
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('service-worker.js').catch(()=>{});
 }
