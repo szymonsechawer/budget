@@ -203,7 +203,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='4.4';
+const APP_VERSION='4.5';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -373,7 +373,7 @@ function vSum(m){
 function row(x,sec,i){
   const meta=[...(x.t||[]).map(g=>'<span class="tg">'+esc(g)+'</span>'),x.d?esc(x.d):''].filter(Boolean).join(' · ');
   const ck=sec==='inc'?'':x.auto?`<button class="ck au" data-sp="${i}" aria-label="Wydatki z kwoty ${esc(x.n)}"><svg class="i" viewBox="0 0 24 24" style="width:16px"><path d="M12 5v14M5 12h14"/></svg></button>`:locked()?`<span class="ck lk${x.p?' on':''}" aria-hidden="true">${x.p?CHK:''}</span>`:`<button class="ck${x.p?' on':''}" data-pay="${i}" aria-label="${x.p?'Opłacone':'Nieopłacone'}">${x.p?'<svg class="i" viewBox="0 0 24 24" style="width:18px"><path d="m5 12 5 5 9-10"/></svg>':''}</button>`;
-  return `<div class="r${x.p&&sec!=='inc'?' paid':''}${x.auto?' au':''}" data-ed="${i}">${ck}<div class="rt"><span class="rn">${esc(x.n)}</span>${meta?`<span class="rs">${meta}</span>`:''}</div>${x.auto?(()=>{const sp=spent(x),lf=r2(x.a-sp);return `<div class="am" data-sp="${i}"><b class="${lf<0?'neg':''}">${zl(lf)}</b><i>zostało z ${zlr(x.a)}</i></div>`})():`<div class="am"><b>${zl(x.a)}</b><i>${sec==='inc'?'wpływ':x.p?'✓ opłacone':'do zapłaty'}</i></div>`}</div>`;
+  return `<div class="r${x.p&&sec!=='inc'?' paid':''}${x.auto?' au':''}" data-ed="${i}">${ck}<div class="rt"><span class="rn">${esc(x.n)}</span>${meta?`<span class="rs">${meta}</span>`:''}</div>${x.auto?(()=>{const sp=spent(x),lf=r2(x.a-sp);return `<div class="am" data-sp="${i}"><b>${zl(x.a)}</b><i class="${lf<0?'neg':''}">zostało ${zl(lf)}</i></div>`})():`<div class="am"><b>${zl(x.a)}</b><i>${sec==='inc'?'wpływ':x.p?'✓ opłacone':'do zapłaty'}</i></div>`}</div>`;
 }
 function vSec(m,sec){
   const list=m[sec];
