@@ -87,6 +87,8 @@ details.more summary::after{content:"›";font-size:20px;color:var(--text-muted)
 details.more[open] summary::after{transform:rotate(90deg)}
 details.more[open] summary{margin-bottom:6px}
 .yr{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.dd{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;margin:8px 0 2px;padding:0 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-medium);color:var(--text-light);font-weight:700;font-size:14px;cursor:pointer;text-align:left}
+.dd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd .dch{color:var(--text-muted);width:18px;height:18px}.dd:active{transform:scale(.98)}
 .dn{display:flex;justify-content:center;margin:6px 0}
 .lg{display:grid;gap:2px}.lg div{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:2px 0}
 .lg i{width:10px;height:10px;border-radius:3px}.lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg b{font-size:12px!important;margin:0!important;color:var(--text-muted);font-weight:600;white-space:nowrap}
@@ -190,7 +192,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='2.7';
+const APP_VERSION='2.8';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -443,7 +445,7 @@ function vStat(){
   <div class="t"><small>Najwyższy dochód</small><b class="pos" style="font-size:18px">${esc(MN[+rich.k.slice(5)-1])}</b><div class="sub"><span>${zl(rich.inc)}</span></div></div>
   ${big?`<div class="t w"><small>Największa pozycja w roku</small><b>${zl(big.a)}</b><div class="sub"><span>${esc(big.n)} · ${esc(MN[+big.k.slice(5)-1])}</span></div></div>`:''}
   <div class="t w"><small>Na co idą pieniądze</small>
-   ${S.tags.length?`<select class="en" id="pie-tag" style="margin:8px 0 2px"><option value="">Wszystkie tagi</option>${S.tags.map(g=>`<option value="${esc(g)}"${g===pt?' selected':''}>${esc(g)}</option>`).join('')}<option value="Bez tagu"${pt==='Bez tagu'?' selected':''}>Bez tagu</option></select>`:''}
+   ${S.tags.length?`<button class="dd" id="pie-tag">${svg('tag')}<span>${esc(pt||'Wszystkie tagi')}</span><svg class="i dch" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>`:''}
    <div class="dn">${donut(pie.map(p=>p[1]),PAL,170,pt?pt.toUpperCase().slice(0,14):'WYDATKI',zlr(pieTot))}</div>
    <div class="lg">${pie.map(([n,v],i)=>`<div data-det="${pieMode}|${esc(n)}"><i style="background:${PAL[i%PAL.length]}"></i><span>${esc(n)}</span><b>${pieTot?Math.round(v/pieTot*100):0}% · ${zl(v)}</b></div>`).join('')||'<span class="rs">Brak wydatków z tym tagiem.</span>'}</div>
    ${S.tags.length?'':'<p class="hint">Dodaj tagi w Ustawieniach, a wykres pogrupuje wydatki według nich.</p>'}</div>
@@ -593,6 +595,11 @@ function renameMonth(){
     el.querySelector('#fx').onclick=close;el.querySelector('#fm').onsubmit=e=>{e.preventDefault();const nk=el.querySelector('#fk').value;
       if(nk!==m.k&&S.months.some(x=>x.k===nk)){toast('Taki miesiąc już jest');return}m.k=nk;cur=nk;S.months.sort((a,b)=>b.k.localeCompare(a.k));close();commit('Zapisano')}});
 }
+function pickPieTag(){
+  const opts=[['','Wszystkie tagi'],...S.tags.map(g=>[g,g]),['Bez tagu','Bez tagu']],curT=S.tags.includes(pieTag)||pieTag==='Bez tagu'?pieTag:'';
+  modal(`<div class="mhd">Na co idą pieniądze</div><div class="mbd"><div class="grp">${opts.map(([v,l])=>`<button class="sr" data-pt="${esc(v)}">${svg('tag')}<span class="sn">${esc(l)}</span>${v===curT?'<span class="sv pos">✓</span>':''}</button>`).join('')}</div></div><div class="mft"><button class="btn sec" id="fx">Zamknij</button></div>`,el=>{
+    el.querySelector('#fx').onclick=close;el.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{pieTag=b.dataset.pt;close();const st=$('#main').scrollTop;render();$('#main').scrollTop=st})});
+}
 function pickTheme(){
   modal(`<div class="mhd">Motyw</div><div class="mbd"><div class="grp">${THEMES.map(([id,l])=>`<button class="sr" data-th="${id}"><span class="sn">${l}</span>${(S.settings.theme||'')===id?'<span class="sv pos">✓</span>':''}</button>`).join('')}</div></div><div class="mft"><button class="btn sec" id="fx">Zamknij</button></div>`,el=>{
     el.querySelector('#fx').onclick=close;el.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.settings.theme=b.dataset.th;close();commit('Zmieniono motyw')})});
@@ -637,7 +644,6 @@ async function copyCsv(){
 
 // ---------- zdarzenia ----------
 $('#tadd').onclick=()=>editItem(view in SECL?view:'irr',null);
-$('#main').addEventListener('change',e=>{if(e.target.id==='pie-tag'){pieTag=e.target.value;const st=$('#main').scrollTop;render();$('#main').scrollTop=st}});
 $('#main').addEventListener('click',e=>{
   const t=e.target.closest('[data-hm],[data-upay],[data-sumed],[data-pay],[data-ed],[data-add],[data-y],[data-det],[data-tag],[data-top],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
   if(d.hm){const now=Date.now();if(lastTap.k==='h'+d.hm&&now-lastTap.t<400){lastTap={k:null,t:0};cur=d.hm;view='sum';render();$('#main').scrollTop=0;return}
@@ -659,7 +665,7 @@ $('#main').addEventListener('click',e=>{
     detSel={type:d.det.slice(0,p),v:d.det.slice(p+1),y:years.includes(statY)?statY:(cur?cur.slice(0,4):years[0])};view='det';render();$('#main').scrollTop=0;return}
   if(d.avg){avgN=+d.avg;render();return}
   if(d.go){if(d.go.startsWith('m:')){cur=d.go.slice(2);view='sum'}else view=d.go.slice(2);render();$('#main').scrollTop=0;return}
-  ({'s-theme':pickTheme,'s-tag':()=>editTag(null),'s-upd':appUpdate,'s-save':saveFile,'s-open':openFile,'s-newm':newMonth,'s-ren':renameMonth,'s-csv':copyCsv,
+  ({'s-theme':pickTheme,'pie-tag':pickPieTag,'s-tag':()=>editTag(null),'s-upd':appUpdate,'s-save':saveFile,'s-open':openFile,'s-newm':newMonth,'s-ren':renameMonth,'s-csv':copyCsv,
     's-del':()=>{remember();const k=cur,wasCur=isCurrent();S.months=S.months.filter(m=>m.k!==k);cur=S.months[0]?.k;unlockK=null;view='sum';commit('Usunięto '+ml(k)+(wasCur&&cur?' · aktualny: '+ml(cur):''),true)}})[t.id]?.();
 });
 
