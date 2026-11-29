@@ -204,7 +204,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='5.1';
+const APP_VERSION='5.2';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -293,21 +293,21 @@ async function writeHandle(h,json){
   if(h.queryPermission&&(await h.queryPermission({mode:'readwrite'}))!=='granted'){if((await h.requestPermission({mode:'readwrite'}))!=='granted')return false}
   const w=await h.createWritable();await w.write(json);await w.close();return true;
 }
-async function saveFile(){
+let saving=false;
+async function saveFile(){if(saving)return;saving=true;try{await saveFile2()}finally{setTimeout(()=>saving=false,800)}}
+async function saveFile2(){
+  // jak w tv_db: zapamiętany plik → okno zapisu systemu → zwykłe pobranie pliku (bez udostępniania)
   const json=JSON.stringify({...S,app:'budzet',saved:new Date().toISOString()},null,1);
-  const blob=new Blob([json],{type:'application/json'});
   if(fileH&&fileH.createWritable){try{if(await writeHandle(fileH,json)){markSaved();toast('Nadpisano plik '+(fileH.name||fname()));return}}catch(e){if(e&&e.name==='AbortError')return}}
   if(window.showSaveFilePicker){
     try{const h=await showSaveFilePicker({suggestedName:fname(),types:[{description:'budget JSON',accept:{'application/json':['.json']}}]});await keepHandle(h);const w=await h.createWritable();await w.write(json);await w.close();markSaved();toast('Zapisano do pliku');return}
     catch(e){if(e&&e.name==='AbortError')return}
   }
-  const file=new File([blob],fname(),{type:'application/json'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){
-    try{await navigator.share({files:[file],title:'budget – kopia danych'});markSaved();modal(`<div class="mhd">Zapis pliku</div><div class="mbd"><p style="margin:0 0 8px">iPhone nie pozwala aplikacjom z przeglądarki nadpisać pliku samodzielnie. Żeby zastąpić starą kopię:</p><ol style="margin:0;padding-left:20px;line-height:1.6"><li>wybierz <b>Zachowaj w Plikach</b>,</li><li>otwórz <b>ten sam folder</b> co poprzednio,</li><li>dotknij <b>Zachowaj</b>, a potem <b>Zastąp</b>.</li></ol></div><div class="mft"><button class="btn" id="fx">OK</button></div>`,el=>{el.querySelector('#fx').onclick=close});return}
-    catch(e){if(e&&e.name==='AbortError')return}
-  }
-  const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
-  markSaved();toast('Pobrano plik '+fname());
+  try{
+    const blob=new Blob([json],{type:'application/json'}),u=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=u;a.download=fname();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
+    markSaved();toast('Zapisano plik '+fname());
+  }catch(e){toast('Nie udało się zapisać pliku')}
 }
 async function openFile(){
   if(window.showOpenFilePicker){try{const [h]=await showOpenFilePicker({types:[{description:'budget JSON',accept:{'application/json':['.json']}}]});const f=await h.getFile();await keepHandle(h);return readFile(f)}catch(e){if(e&&e.name==='AbortError')return}}
