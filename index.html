@@ -365,7 +365,7 @@ function vSum(m){
 }
 function row(x,sec,i){
   const meta=[...(x.t||[]).map(g=>'<span class="tg">'+esc(g)+'</span>'),x.d?esc(x.d):''].filter(Boolean).join(' · ');
-  const ck=sec==='inc'?'':x.auto?'<span class="ck au" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" style="width:16px"><path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H8"/></svg></span>':locked()?`<span class="ck lk${x.p?' on':''}" aria-hidden="true">${x.p?CHK:''}</span>`:`<button class="ck${x.p?' on':''}" data-pay="${i}" aria-label="${x.p?'Opłacone':'Nieopłacone'}">${x.p?'<svg class="i" viewBox="0 0 24 24" style="width:18px"><path d="m5 12 5 5 9-10"/></svg>':''}</button>`;
+  const ck=sec==='inc'?'':x.auto?'<span class="ck au" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" style="width:16px"><rect x="6" y="11" width="12" height="9" rx="2"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/></svg></span>':locked()?`<span class="ck lk${x.p?' on':''}" aria-hidden="true">${x.p?CHK:''}</span>`:`<button class="ck${x.p?' on':''}" data-pay="${i}" aria-label="${x.p?'Opłacone':'Nieopłacone'}">${x.p?'<svg class="i" viewBox="0 0 24 24" style="width:18px"><path d="m5 12 5 5 9-10"/></svg>':''}</button>`;
   return `<div class="r${x.p&&sec!=='inc'?' paid':''}${x.auto?' au':''}" data-ed="${i}">${ck}<div class="rt"><span class="rn">${esc(x.n)}</span>${meta?`<span class="rs">${meta}</span>`:''}</div><div class="am"><b>${zl(x.a)}</b><i>${sec==='inc'?'wpływ':x.auto?'przeznaczone':x.p?'✓ opłacone':'do zapłaty'}</i></div></div>`;
 }
 function vSec(m,sec){
