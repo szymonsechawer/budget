@@ -18,9 +18,9 @@
    PICTURE: kafelki podsumowania (bilans na całą szerokość, pasek podziału), a w sekcjach wiersze-karty z kwotą w okienku.
    COLOUR and TYPE: motywy tv_db (Domyślny #242424/#1f6aa5, Ciemny granat ze złotem, Jasny), systemowy font 600.
    LAYOUT: kolumna 720px na wysokość ekranu, przewijana środkowa część, dwa przyciski miesięcy na dole. */
-:root{--bg-dark:#242424;--bg-darker:#1c1c1c;--bg-medium:#2b2b2b;--bg-entry:#343638;--accent:#1f6aa5;--accent-hover:#3a7ebf;--accent-pressed:#144870;--text-light:#dce4ee;--text-muted:#9aa5b1;--border:#4a4d50;--danger:#ff6b6b;--ok:#4cc06e;--c1:#3b8fd9;--c2:#e0a43c;--c3:#4cc06e;--on-accent:#fff;--pg:var(--bg-darker);--ic:invert(0)}
+:root{--bg-dark:#242424;--bg-darker:#1c1c1c;--bg-medium:#2b2b2b;--bg-entry:#343638;--accent:#1f6aa5;--accent-hover:#3a7ebf;--accent-pressed:#144870;--text-light:#dce4ee;--text-muted:#9aa5b1;--border:#4a4d50;--danger:#ff6b6b;--ok:#4cc06e;--c1:#3b8fd9;--c2:#e0a43c;--c3:#4cc06e;--on-accent:#fff;--c5:#f5cf3c;--pg:var(--bg-darker);--ic:invert(0)}
 :root[data-skin=kino]{--bg-dark:#0f1420;--bg-darker:#0a0e17;--bg-medium:#151c2c;--bg-entry:#1c2538;--accent:#d4a24c;--accent-hover:#e6b865;--accent-pressed:#a87d33;--text-light:#eef1f7;--text-muted:#8f9bb3;--border:#2a3550;--on-accent:#1a1205;--pg:radial-gradient(120% 80% at 50% 0%,#1a2340 0%,#0a0e17 70%) #0a0e17}
-:root[data-skin=jasny]{--bg-dark:#f3f4f7;--bg-darker:#e8eaef;--bg-medium:#ffffff;--bg-entry:#ffffff;--accent:#2563eb;--accent-hover:#3b82f6;--accent-pressed:#1d4ed8;--text-light:#1b1f27;--text-muted:#6b7280;--border:#d9dce3;--danger:#d9363e;--ok:#1f9d4c;--c3:#1f9d4c;--pg:#eef0f4}
+:root[data-skin=jasny]{--bg-dark:#f3f4f7;--bg-darker:#e8eaef;--bg-medium:#ffffff;--bg-entry:#ffffff;--accent:#2563eb;--accent-hover:#3b82f6;--accent-pressed:#1d4ed8;--text-light:#1b1f27;--text-muted:#6b7280;--border:#d9dce3;--danger:#d9363e;--ok:#1f9d4c;--c3:#1f9d4c;--c5:#b08a00;--pg:#eef0f4}
 :root{color-scheme:dark}:root[data-skin=jasny]{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--pg);color:var(--text-light);font:600 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
@@ -70,7 +70,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .bar span{display:block;height:100%}
 .sd{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px}
 .neg{color:var(--danger)!important}.pos{color:var(--ok)!important}
-.c1{color:var(--c1)}.c2{color:var(--c2)}.c3{color:var(--c3)}
+.c1{color:var(--c1)}.c5{color:var(--c5)}.c2{color:var(--c2)}.c3{color:var(--c3)}
 @media(min-width:700px){.tiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* wiersze-karty jak lista seriali */
 .tabs{display:flex;gap:4px;padding-bottom:8px;flex-shrink:0}
@@ -194,7 +194,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='3.2';
+const APP_VERSION='3.3';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -353,7 +353,7 @@ function vSum(m){
    <div class="sub">${segs.map(s=>`<span><i class="sd" style="background:var(${s[0]})"></i>${s[2]}: ${zl(s[1])}</span>`).join('')}</div></div>
   <div class="t" data-go="v:inc"><small>Dochody</small><b class="pos">${zl(c.inc)}</b><div class="sub"><span>${m.inc.length} ${m.inc.length===1?'pozycja':m.inc.length<5?'pozycje':'pozycji'}</span></div></div>
   <div class="t"><small>Wydatki</small><b>${zl(c.exp)}</b><div class="sub"><span>${c.inc?Math.round(c.exp/c.inc*100):0}% dochodu</span></div></div>
-  <div class="t"><small>Do zapłaty</small><b class="${due.length?'c2':'pos'}">${zl(sum(c.unp))}</b><div class="trk"><i style="width:${pp}%;background:var(--ok)"></i></div><div class="sub" style="margin-top:5px"><span>opłacono ${pp}%</span></div></div>
+  <div class="t"><small>Do zapłaty</small><b class="${due.length?'c5':'pos'}">${zl(sum(c.unp))}</b><div class="trk"><i style="width:${pp}%;background:var(--ok)"></i></div><div class="sub" style="margin-top:5px"><span>opłacono ${pp}%</span></div></div>
   <div class="t"><small>Wolne</small><b class="${left<0?'neg':'c1'}">${zl(left)}</b><div class="sub"><span>dochody minus opłacone</span></div></div>
   ${perDay(m,c)}
   <div class="t w"><small>Opłacone pozycje</small><b>${all.filter(x=>x.p).length} z ${all.length}</b>
