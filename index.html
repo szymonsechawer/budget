@@ -109,6 +109,8 @@ details.more[open] summary{margin-bottom:6px}
 .tg{color:var(--text-muted)}
 .ck.au{background:transparent;border-color:var(--border);color:var(--text-muted);cursor:default}
 .r.paid.au .am i{color:var(--text-muted)}
+.hdel{width:38px;height:38px;flex:none;border-radius:10px;border:1px solid var(--border);background:var(--bg-medium);color:var(--danger);display:grid;place-items:center;cursor:pointer;padding:0}
+.hdel svg{width:18px;height:18px}
 .ck.lk{opacity:.55;cursor:default}
 .arch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg-entry);border:1px solid var(--c2);border-radius:12px;padding:8px 10px;margin-bottom:8px}
 .arch.un{border-color:var(--accent)}
@@ -196,7 +198,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='3.8';
+const APP_VERSION='3.9';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -373,12 +375,12 @@ function vSec(m,sec){
   return `<div class="th"><span>Nazwa (${list.length})</span><span>Kwota</span></div><div class="rows">${list.map((x,i)=>row(x,sec,i)).join('')||'<div class="empty">Brak pozycji w tej sekcji.</div>'}</div>
   ${locked()?'':'<p class="hint" style="text-align:center;margin:6px 0 0">Dotknij dwa razy pozycję, aby ją edytować.</p>'}<div class="sumr"><span>Suma</span><span>${zl(sum(list))}</span></div>${locked()?'':`<button class="add" data-add="${sec}">+ Dodaj pozycję</button>`}`;
 }
-function mCard(x){return `<div class="r${x.k===cur?' cur':''}" data-hm="${esc(x.k)}"><div class="rt"><span class="rn">${esc(ml(x.k))}${x.k===S.months[0]?.k?' <span class="tag">aktualny</span>':''}${x.k===cur&&x.k!==S.months[0]?.k?' <span class="tag">otwarty</span>':''}</span><span class="rs">Dochody ${zl(x.inc)} · wydatki ${zl(x.exp)}</span></div><div class="am"><b class="${x.bal<0?'neg':'pos'}">${zl(x.bal)}</b><i>bilans</i></div></div>`}
+function mCard(x){return `<div class="r${x.k===cur?' cur':''}" data-hm="${esc(x.k)}"><div class="rt"><span class="rn">${esc(ml(x.k))}${x.k===S.months[0]?.k?' <span class="tag">aktualny</span>':''}${x.k===cur&&x.k!==S.months[0]?.k?' <span class="tag">otwarty</span>':''}</span><span class="rs">Dochody ${zl(x.inc)} · wydatki ${zl(x.exp)}</span></div><div class="am"><b class="${x.bal<0?'neg':'pos'}">${zl(x.bal)}</b><i>bilans</i></div><button class="hdel" data-hdel="${esc(x.k)}" aria-label="Usuń ${esc(ml(x.k))}">${svg('trash')}</button></div>`}
 function vHist(){
   const ms=[...S.months].reverse().map(m=>({k:m.k,...calc(m)})),mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.exp)));
   const avg=k=>ms.length?r2(ms.reduce((s,x)=>s+x[k],0)/ms.length):0;
   const now=ms.find(x=>x.k===cur),rest=ms.filter(x=>x.k!==cur).reverse();
-  return `<div class="lbl">Miesiące · dotknij dwa razy, aby otworzyć</div><div class="rows">${ms.slice().reverse().map(mCard).join('')}</div>
+  return `<div class="lbl">Miesiące · dotknij dwa razy, aby otworzyć</div><p class="hint" style="margin:-2px 8px 6px">Kosz po prawej usuwa miesiąc (z pytaniem o potwierdzenie).</p><div class="rows">${ms.slice().reverse().map(mCard).join('')}</div>
 `;
 }
 const PAL=['#3b8fd9','#e0a43c','#4cc06e','#b07ce8','#e5675a','#3fc1c9','#d9a3c7','#8a96a3','#c9d14a','#f08a3c'];
@@ -628,6 +630,17 @@ function pickPieTag(){
   modal(`<div class="mhd">Na co idą pieniądze</div><div class="mbd"><div class="grp">${opts.map(([v,l])=>`<button class="sr" data-pt="${esc(v)}">${svg('tag')}<span class="sn">${esc(l)}</span>${v===curT?'<span class="sv pos">✓</span>':''}</button>`).join('')}</div></div><div class="mft"><button class="btn sec" id="fx">Zamknij</button></div>`,el=>{
     el.querySelector('#fx').onclick=close;el.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{pieTag=b.dataset.pt;close();const st=$('#main').scrollTop;render();$('#main').scrollTop=st})});
 }
+function delMonth(k){
+  const m=S.months.find(x=>x.k===k);if(!m)return;const c=calc(m),isCur=S.months[0]?.k===k,n=m.inc.length+m.fix.length+m.irr.length;
+  modal(`<div class="mhd">Usunąć ${esc(ml(k))}?</div><div class="mbd"><p style="margin:0 0 8px">Zostaną usunięte wszystkie pozycje tego miesiąca (${n}) – dochody ${zl(c.inc)}, wydatki ${zl(c.exp)}.</p>
+   ${isCur&&S.months[1]?`<p class="hint">To aktualny miesiąc – po usunięciu aktualny stanie się ${esc(ml(S.months[1].k))}.</p>`:''}
+   <p class="hint">Zaraz po usunięciu możesz to cofnąć przyciskiem „Cofnij”.</p></div>
+   <div class="mft"><button class="btn sec" id="fx">Anuluj</button><button class="btn dng" id="fgo">Usuń miesiąc</button></div>`,el=>{
+    el.querySelector('#fx').onclick=close;
+    el.querySelector('#fgo').onclick=()=>{remember();S.months=S.months.filter(x=>x.k!==k);if(cur===k||!M())cur=S.months[0]?.k;unlockK=null;close();
+      commit('Usunięto '+ml(k)+(isCur&&S.months[0]?' · aktualny: '+ml(S.months[0].k):''),true)};
+  });
+}
 function pickTheme(){
   modal(`<div class="mhd">Motyw</div><div class="mbd"><div class="grp">${THEMES.map(([id,l])=>`<button class="sr" data-th="${id}"><span class="sn">${l}</span>${(S.settings.theme||'')===id?'<span class="sv pos">✓</span>':''}</button>`).join('')}</div></div><div class="mft"><button class="btn sec" id="fx">Zamknij</button></div>`,el=>{
     el.querySelector('#fx').onclick=close;el.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.settings.theme=b.dataset.th;close();commit('Zmieniono motyw')})});
@@ -673,7 +686,8 @@ async function copyCsv(){
 // ---------- zdarzenia ----------
 $('#tadd').onclick=()=>editItem(view in SECL?view:'irr',null);
 $('#main').addEventListener('click',e=>{
-  const t=e.target.closest('[data-hm],[data-upay],[data-sumed],[data-pay],[data-ed],[data-add],[data-y],[data-det],[data-tag],[data-top],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-hdel],[data-hm],[data-upay],[data-sumed],[data-pay],[data-ed],[data-add],[data-y],[data-det],[data-tag],[data-top],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
+  if(d.hdel){lastTap={k:null,t:0};return delMonth(d.hdel)}
   if(d.hm){const now=Date.now();if(lastTap.k==='h'+d.hm&&now-lastTap.t<400){lastTap={k:null,t:0};cur=d.hm;view='sum';render();$('#main').scrollTop=0;return}
     lastTap={k:'h'+d.hm,t:now};t.classList.add('tap1');setTimeout(()=>t.classList.remove('tap1'),400);return}
   if(t.id==='a-edit'){unlockK=unlockK===cur?null:cur;render();toast(unlockK?'Edycja włączona dla '+ml(cur):'Edycja zakończona');return}
