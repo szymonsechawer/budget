@@ -90,6 +90,7 @@ details.more[open] summary{margin-bottom:6px}
 .dd{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;margin:8px 0 2px;padding:0 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-medium);color:var(--text-light);font-weight:700;font-size:14px;cursor:pointer;text-align:left}
 .dd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd .dch{color:var(--text-muted);width:18px;height:18px}.dd:active{transform:scale(.98)}
 .segs{display:flex;gap:3px;margin:6px 0 8px}.segs i{flex:1;height:12px;border-radius:3px;background:var(--bg-medium);min-width:4px}.segs i.on{background:var(--ok)}
+.tbl div{display:grid;grid-template-columns:3.2em minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;font-size:12.5px;padding:6px 0;border-top:1px solid var(--border);font-variant-numeric:tabular-nums}.tbl div:first-child{border-top:0;color:var(--text-muted);font-size:11px}.tbl span{text-align:right;white-space:nowrap}.tbl span:first-child{text-align:left}
 .dn{display:flex;justify-content:center;margin:6px 0}
 .lg{display:grid;gap:2px}.lg div{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:2px 0}
 .lg i{width:10px;height:10px;border-radius:3px}.lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg b{font-size:12px!important;margin:0!important;color:var(--text-muted);font-weight:600;white-space:nowrap}
@@ -203,7 +204,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='4.8';
+const APP_VERSION='4.9';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -418,6 +419,37 @@ function vDet(){
    ${detSel.type==='tag'?`<div class="lbl">Pozycje z tym tagiem</div><div class="grp">${lst.map(([n,v])=>`<div class="sr"><span class="sn">${esc(n)}</span><span class="sv">${zl(v)}</span></div>`).join('')||'<div class="sr"><span class="sn">Brak pozycji</span></div>'}</div>`:
    `<div class="lbl">Miesiąc po miesiącu</div><div class="grp">${per.filter(p=>p.v>0).reverse().map(p=>`<div class="sr"><span class="sn">${esc(MN[+p.k.slice(5)-1])}</span><span class="sv">${zl(p.v)}</span></div>`).join('')}</div>`}`;
 }
+function plr(n,a,b,c){return n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14))?b:c}
+// A: oszczędności w roku + narastająco (miesiące z wpisaną kwotą)
+function savYear(mlist,y){
+  const all=mlist.slice().sort((a,b)=>a.k.localeCompare(b.k)),ms=all.filter(m=>m.sv!=null);
+  if(!ms.length)return `<div class="t w"><small>Oszczędności w roku ${y}</small><b>–</b><div class="sub"><span>Wpisz kwotę w kafelku „Oszczędności · koniec miesiąca” w Podsumowaniu miesiąca.</span></div></div>`;
+  const tot=r2(ms.reduce((s,m)=>s+m.sv,0)),best=ms.reduce((a,m)=>!a||m.sv>a.sv?m:a,null);
+  let acc=0;const pts=ms.map(m=>({k:m.k,v:(acc=r2(acc+m.sv))}));
+  const W=340,H=150,mx=Math.max(1,...pts.map(p=>p.v)),mn=Math.min(0,...pts.map(p=>p.v)),rg=mx-mn||1;
+  const px=i=>pts.length>1?22+i*(W-44)/(pts.length-1):W/2,py=v=>H-28-((v-mn)/rg)*(H-56),y0=py(0);
+  const P=pts.map((p,i)=>[px(i),py(p.v)]);
+  return `<div class="t w"><small>Oszczędności w roku ${y}</small><b class="${tot<0?'neg':'pos'}" style="font-size:30px">${zl(tot)}</b>
+   <div class="sub"><span>średnio ${zl(tot/ms.length)} / mies. · wpisane w ${ms.length} z ${all.length} mies. · najwięcej w ${esc(MN[+best.k.slice(5)-1].toLowerCase())} (${zl(best.sv)})</span></div></div>
+  <div class="t w"><small>Oszczędności narastająco · ${y}</small><svg class="lnc" viewBox="0 0 ${W} ${H}">
+   <path d="M${P[0][0]} ${y0} L${P.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')} L${P[P.length-1][0]} ${y0} Z" fill="var(--ok)" opacity=".14"/>
+   <polyline points="${P.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')}" fill="none" stroke="var(--ok)" stroke-width="2.5" stroke-linejoin="round"/>
+   ${pts.map((p,i)=>`<circle cx="${P[i][0].toFixed(1)}" cy="${P[i][1].toFixed(1)}" r="3.5" fill="var(--ok)"/><text x="${P[i][0].toFixed(1)}" y="${(P[i][1]-8).toFixed(1)}" text-anchor="middle" font-size="9.5" fill="var(--text-light)">${Math.round(p.v)}</text><text x="${P[i][0].toFixed(1)}" y="${H-8}" text-anchor="middle" font-size="10" fill="var(--text-muted)">${esc(MN[+p.k.slice(5)-1].slice(0,3))}</text>`).join('')}</svg></div>`;
+}
+// B: oszczędności w Statystykach (wybrany okres)
+function savStats(mlist){
+  const all=mlist.slice().sort((a,b)=>a.k.localeCompare(b.k)),ms=all.filter(m=>m.sv!=null).map(m=>({k:m.k,sv:m.sv,...calc(m)}));
+  if(!ms.length)return `<div class="t w"><small>Oszczędności</small><b>–</b><div class="sub"><span>Brak wpisanych oszczędności w tym okresie. Wpisz je w Podsumowaniu miesiąca (kafelek „Oszczędności · koniec miesiąca”).</span></div></div>`;
+  const tot=r2(ms.reduce((s,x)=>s+x.sv,0)),inc=r2(ms.reduce((s,x)=>s+x.inc,0)),avg=tot/ms.length,pct=inc?tot/inc*100:0;
+  const mx=Math.max(1,...ms.map(x=>Math.max(x.sv,x.bal)));
+  return `<div class="t w"><small>Oszczędności miesiąc po miesiącu</small>
+   <div class="chart">${ms.map(x=>`<div class="col"><div class="stk"><span style="height:${Math.max(0,x.sv)/mx*100}%;background:var(--ok)"></span><em style="bottom:calc(${Math.max(0,x.bal)/mx*100}% - 1px)"></em></div><small>${esc(MN[+x.k.slice(5)-1].slice(0,3))}</small></div>`).join('')}</div>
+   <div class="sub" style="margin-top:6px"><span>zielony słupek – faktycznie zostało · kreska – plan (bilans)</span></div></div>
+  <div class="t"><small>Średnie oszczędności</small><b class="pos">${zl(avg)}</b><div class="sub"><span>z ${ms.length} ${plr(ms.length,'miesiąca','miesięcy','miesięcy')}</span></div></div>
+  <div class="t"><small>% dochodu</small><b class="pos">${pct.toFixed(1).replace('.',',')}%</b><div class="sub"><span>tyle odkładasz</span></div></div>
+  <div class="t w"><small>Plan a rzeczywistość</small><div class="tbl"><div><span>Mies.</span><span>Plan</span><span>Zostało</span><span>Różnica</span></div>
+   ${ms.slice().reverse().map(x=>{const df=r2(x.sv-x.bal);return `<div><span>${esc(MN[+x.k.slice(5)-1].slice(0,3))}</span><span>${zlr(x.bal)}</span><span class="pos">${zlr(x.sv)}</span><span class="${df<0?'neg':'pos'}">${df>0?'+':''}${zlr(df)}</span></div>`}).join('')}</div></div>`;
+}
 function pieTiles(mlist,label){
   const ms=mlist.map(m=>({m,...calc(m)}));const inc=r2(ms.reduce((s,x)=>s+x.inc,0)),fix=r2(ms.reduce((s,x)=>s+x.fix,0)),irr=r2(ms.reduce((s,x)=>s+x.irr,0)),exp=r2(fix+irr),y=label;
   const pt=S.tags.includes(pieTag)||pieTag==='Bez tagu'?pieTag:'';
@@ -451,6 +483,7 @@ function vCharts(){
   <div class="tiles"><div class="t w"><small>Bilans miesiąc po miesiącu · zł</small>${line}<div class="sub"><span>Średnio zostaje ${zl(avg('bal'))} miesięcznie.</span></div></div><div class="t w"><small>Ostatnie ${ms.length} ${ms.length===1?'miesiąc':ms.length<5?'miesiące':'miesięcy'} · wydatki na tle dochodu</small>
   <div class="chart">${ms.map(x=>`<div class="col"><div class="stk">${[['--c1',x.fix],['--c2',x.irr]].map(([c,v])=>`<span style="height:${v/mx*100}%;background:var(${c})"></span>`).join('')}<em style="bottom:calc(${x.inc/mx*100}% - 1px)"></em></div><small>${esc(msh(x.k).slice(0,3))}</small></div>`).join('')}</div>
   <div class="sub" style="margin-top:8px"><span><i class="sd" style="background:var(--c1)"></i>Stałe <i class="sd" style="background:var(--c2);margin-left:8px"></i>Nieregularne <i class="sd" style="background:var(--text-light);margin-left:8px;height:3px"></i>Dochód</span></div></div>
+  ${savStats(S.months.slice(0,avgN))}
   ${pieTiles(S.months.slice(0,avgN),ms.length+' mies.')}
   <div class="t"><small>Średni dochód · ${ms.length} mies.</small><b class="pos" style="font-size:20px">${zl(avg('inc'))}</b></div><div class="t"><small>Średni bilans</small><b style="font-size:20px">${zl(avg('bal'))}</b></div>
   <div class="t"><small>Średnio stałe</small><b class="c1" style="font-size:20px">${zl(avg('fix'))}</b></div><div class="t"><small>Średnio nieregularne</small><b class="c2" style="font-size:20px">${zl(avg('irr'))}</b></div></div>`;
@@ -482,6 +515,7 @@ function vStat(){
   <div class="t"><small>Wydatki w roku</small><b>${zl(exp)}</b><div class="sub"><span>średnio ${zl(n?exp/n:0)}/mies.</span></div></div>
   <div class="t"><small>Najlepszy miesiąc</small><b class="pos" style="font-size:18px">${best?esc(MN[+best.k.slice(5)-1]):'—'}</b><div class="sub"><span>${best?zl(best.bal):''}</span></div></div>
   <div class="t"><small>Najsłabszy miesiąc</small><b class="${worst&&worst.bal<0?'neg':''}" style="font-size:18px">${worst?esc(MN[+worst.k.slice(5)-1]):'—'}</b><div class="sub"><span>${worst?zl(worst.bal):''}</span></div></div>
+  ${savYear(ms.map(x=>x.m),y)}
   <div class="t w"><small>Stopa oszczędzania</small><b class="${lastRate<0?'neg':'pos'}">${lastRate.toFixed(1).replace('.',',')}%</b><div class="bar"><span style="width:${Math.max(0,Math.min(100,lastRate*4))}%;background:var(--ok)"></span></div><div class="sub"><span>${esc(MN[+last.k.slice(5)-1].toLowerCase())}: tyle dochodu zostaje · średnio w roku ${avgRate.toFixed(1).replace('.',',')}%</span></div></div>
   <div class="t"><small>Najdroższy miesiąc</small><b class="c2" style="font-size:18px">${esc(MN[+dear.k.slice(5)-1])}</b><div class="sub"><span>${zl(dear.exp)}</span></div></div>
   <div class="t"><small>Najwyższy dochód</small><b class="pos" style="font-size:18px">${esc(MN[+rich.k.slice(5)-1])}</b><div class="sub"><span>${zl(rich.inc)}</span></div></div>
