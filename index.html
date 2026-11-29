@@ -182,7 +182,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='2.4';
+const APP_VERSION='2.5';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -389,12 +389,14 @@ function vStat(){
   <div class="t w"><small>Miesiące roku ${y}</small>
    <div class="chart">${slots.map(x=>`<div class="col"><div class="stk">${x.none?'':[['--c1',x.fix],['--c2',x.irr]].map(([c,v])=>`<span style="height:${v/mx*100}%;background:var(${c})"></span>`).join('')+`<em style="bottom:calc(${x.inc/mx*100}% - 1px)"></em>`}</div><small>${MN[+x.k.slice(5)-1].slice(0,3)}</small></div>`).join('')}</div>
    <div class="sub" style="margin-top:8px"><span>Kreska to dochód, słupek to wydatki.</span></div></div>
+  </div>
+  <div class="lbl">Miesiące roku</div><div class="grp">${ms.map(x=>`<button class="sr" data-go="m:${esc(x.k)}"><span class="sn">${esc(MN[+x.k.slice(5)-1])}</span><span class="sv">${zl(x.inc)} → <span class="${x.bal<0?'neg':'pos'}">${zl(x.bal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
+  <p class="hint" style="margin:8px 8px 10px">Opłacone pozycje w roku: ${paid} z ${all}.</p>
+  <div class="tiles">
   <div class="t w"><small>Największe wydatki w roku</small>
    <div class="yr" style="margin:8px 0 2px"><button class="chip${mode==='tag'?' on':''}" data-top="tag">Według tagów</button><button class="chip${mode==='name'?' on':''}" data-top="name">Według nazw</button></div>
    ${mode==='tag'&&!S.tags.length?'<span class="rs">Nie masz jeszcze tagów – dodaj je w Ustawieniach → Tagi.</span>':''}<div class="gl">${top.map(([nm,v])=>`<div><span>${esc(nm)}</span><span>${zl(v)}</span><div class="trk"><i style="width:${v/tmx*100}%;background:var(--c1)"></i></div></div>`).join('')}</div></div>
-  </div>
-  <div class="lbl">Miesiące roku</div><div class="grp">${ms.map(x=>`<button class="sr" data-go="m:${esc(x.k)}"><span class="sn">${esc(MN[+x.k.slice(5)-1])}</span><span class="sv">${zl(x.inc)} → <span class="${x.bal<0?'neg':'pos'}">${zl(x.bal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
-  <p class="hint" style="margin:8px 8px 0">Opłacone pozycje w roku: ${paid} z ${all}.</p>`;
+  </div>`;
 }
 function vHello(){
   return `<div class="tiles"><div class="t w"><small>Witaj</small><b>Zacznij budżet</b><div class="sub"><span>Masz już plik z danymi? Otwórz go, a wszystkie miesiące i cele pojawią się w aplikacji.</span></div>
