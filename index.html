@@ -182,7 +182,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='2.3';
+const APP_VERSION='2.4';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -298,7 +298,7 @@ $('#tundo').onclick=()=>{if(undo){S=JSON.parse(undo);undo=null;$('#toast').class
 // ---------- menu boczne ----------
 function mItem(label,{icon,count,on,act,neg}={}){return `<button class="mit${on?' on':''}" data-go="${esc(act)}">${icon?svg(icon):'<span class="dot"></span>'}<span class="ml">${esc(label)}</span>${count!=null?`<span class="mc${neg?' neg':''}">${esc(count)}</span>`:''}</button>`}
 function buildMenu(){
-  const m=S.months[0];let h='<div class="ms">Lista</div>'+mItem('Dodaj pozycję',{icon:'add',act:'add'})+mItem('Nowy miesiąc',{icon:'cal',act:'newm'});
+  const m=S.months[0];let h='<div class="ms">Lista</div>'+mItem('Nowy miesiąc',{icon:'cal',act:'newm'});
   if(m){h+=`<div class="ms">${esc(ml(m.k))}</div>`+mItem('Podsumowanie',{icon:'sum',on:view==='sum'&&isCurrent(),act:'v:sum'});
     SECS.forEach(([k,t])=>h+=mItem(t,{count:m[k].length,on:view===k&&isCurrent(),act:'v:'+k}));
 }
@@ -350,7 +350,6 @@ function vHist(){
   const avg=k=>ms.length?r2(ms.reduce((s,x)=>s+x[k],0)/ms.length):0;
   const now=ms.find(x=>x.k===cur),rest=ms.filter(x=>x.k!==cur).reverse();
   return `<div class="lbl">Miesiące · dotknij dwa razy, aby otworzyć</div><div class="rows">${ms.slice().reverse().map(mCard).join('')}</div>
-  <button class="add" id="s-newm">+ Nowy miesiąc</button>
 `;
 }
 function vCharts(){
@@ -375,7 +374,7 @@ function vStat(){
   const mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.exp)));
   const mode=topMode||(S.tags.length?'tag':'name');
   const by={};ms.forEach(x=>[...x.m.fix,...x.m.irr].forEach(it=>{const keys=mode==='tag'?((it.t&&it.t.length)?it.t:['Bez tagu']):[it.n.trim()];keys.forEach(key=>{by[key]=r2((by[key]||0)+(+it.a||0))})}));
-  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,mode==='tag'?50:10),tmx=top[0]?.[1]||1;
+  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]),tmx=top[0]?.[1]||1;
   const paid=ms.reduce((s,x)=>s+[...x.m.fix,...x.m.irr].filter(i=>i.p).length,0),all=ms.reduce((s,x)=>s+x.m.fix.length+x.m.irr.length,0);
   const slots=Array.from({length:12},(_,i)=>{const k=y+'-'+String(i+1).padStart(2,'0');return ms.find(x=>x.k===k)||{k,inc:0,fix:0,irr:0,none:true}});
   return `${years.length>1?`<div class="yr">${years.slice().reverse().map(v=>`<button class="chip${v===y?' on':''}" data-y="${v}">${v}</button>`).join('')}</div><p class="hint" style="margin:-2px 4px 8px">Przesuń palcem w lewo lub w prawo, aby zmienić rok.</p>`:''}
