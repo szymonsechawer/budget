@@ -92,7 +92,9 @@ details.more[open] summary{margin-bottom:6px}
 .th{display:flex;justify-content:space-between;padding:6px 10px 2px;font-weight:700;font-size:13px}
 .rows{display:flex;flex-direction:column;gap:5px;margin-top:4px}
 .r{display:flex;align-items:center;gap:10px;background:var(--bg-entry);border:1px solid var(--border);border-radius:8px;padding:5px 8px;cursor:pointer;min-height:46px}
-.r:active{opacity:.75}
+.r:active{opacity:1}
+.r.tap1{background:var(--bg-medium)}
+.r{touch-action:manipulation;-webkit-user-select:none;user-select:none}
 .r.cur{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
 .ck{width:26px;height:26px;flex:none;border-radius:8px;border:2px solid var(--border);background:var(--bg-medium);display:grid;place-items:center;cursor:pointer;padding:0;color:#fff}
 .ck.on{background:var(--ok);border-color:var(--ok)}
@@ -172,7 +174,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='1.7';
+const APP_VERSION='1.8';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -200,7 +202,7 @@ S.months.sort((a,b)=>b.k.localeCompare(a.k));
 // Zakładka Oszczędności została usunięta: jej pozycje przechodzą do wydatków nieregularnych (bilans bez zmian).
 function migrate(D){for(const m of D.months||[]){if(m.sav&&m.sav.length){m.irr=m.irr||[];m.irr.push(...m.sav.map(x=>({...x,d:x.d?'Oszczędności · '+x.d:'Oszczędności'})));m.sav=[]}}return D}
 migrate(S);
-let statY=null,cur=S.months[0]?.k,view='sum',undo=null,timer=null,dirty=false;try{dirty=localStorage.getItem(LSF)==='0'}catch(e){}
+let lastTap={k:null,t:0},avgN=12,statY=null,cur=S.months[0]?.k,view='sum',undo=null,timer=null,dirty=false;try{dirty=localStorage.getItem(LSF)==='0'}catch(e){}
 const M=()=>S.months.find(m=>m.k===cur);
 const sum=a=>r2((a||[]).reduce((s,x)=>s+(+x.a||0),0));
 const calc=m=>{const inc=sum(m.inc),fix=sum(m.fix),irr=sum(m.irr),sav=sum(m.sav),exp=r2(fix+irr+sav),all=[...m.fix,...m.irr];
@@ -317,7 +319,7 @@ function vSum(m){
   <div class="t" data-go="v:inc"><small>Dochody</small><b class="pos">${zl(c.inc)}</b><div class="sub"><span>${m.inc.length} pozycje</span></div></div>
   <div class="t"><small>Wydatki</small><b>${zl(c.exp)}</b><div class="sub"><span>${c.inc?Math.round(c.exp/c.inc*100):0}% dochodu</span></div></div>
   <div class="t" data-go="v:fix"><small>Do zapłaty</small><b class="${c.unp.length?'c2':'pos'}">${zl(sum(c.unp))}</b><div class="sub"><span>${c.unp.length?c.unp.length+' nieopłaconych':'wszystko opłacone'}</span></div></div>
-  <div class="t"><small>Zostało</small><b class="${left<0?'neg':'pos'}">${zl(left)}</b><div class="sub"><span>dochody minus już opłacone</span></div></div>
+  <div class="t"><small>Wolne</small><b class="${left<0?'neg':'pos'}">${zl(left)}</b><div class="sub"><span>dochody minus już opłacone</span></div></div>
   </div>`;
 }
 function row(x,sec,i){
@@ -328,7 +330,7 @@ function row(x,sec,i){
 function vSec(m,sec){
   const list=m[sec];
   return `<div class="th"><span>Nazwa (${list.length})</span><span>Kwota</span></div><div class="rows">${list.map((x,i)=>row(x,sec,i)).join('')||'<div class="empty">Brak pozycji w tej sekcji.</div>'}</div>
-  <div class="sumr"><span>Suma</span><span>${zl(sum(list))}</span></div><button class="add" data-add="${sec}">+ Dodaj pozycję</button>`;
+  <p class="hint" style="text-align:center;margin:6px 0 0">Dotknij dwa razy pozycję, aby ją edytować.</p><div class="sumr"><span>Suma</span><span>${zl(sum(list))}</span></div><button class="add" data-add="${sec}">+ Dodaj pozycję</button>`;
 }
 function mCard(x){return `<div class="r${x.k===cur?' cur':''}" data-go="m:${esc(x.k)}"><div class="rt"><span class="rn">${esc(ml(x.k))}${x.k===cur?' <span class="tag">otwarty</span>':''}</span><span class="rs">Dochody ${zl(x.inc)} · wydatki ${zl(x.exp)}</span></div><div class="am"><b class="${x.bal<0?'neg':'pos'}">${zl(x.bal)}</b><i>bilans</i></div></div>`}
 function vHist(){
@@ -340,13 +342,14 @@ function vHist(){
 `;
 }
 function vCharts(){
-  const ms=[...S.months].reverse().map(m=>({k:m.k,...calc(m)})),mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.exp)));
+  const ms=[...S.months].slice(0,avgN).reverse().map(m=>({k:m.k,...calc(m)})),mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.exp)));
   const avg=k=>ms.length?r2(ms.reduce((s,x)=>s+x[k],0)/ms.length):0;
   if(!ms.length)return '<div class="empty">Brak danych.</div>';
-  return `<div class="tiles"><div class="t w"><small>Wydatki na tle dochodu</small>
+  return `<div class="yr">${[12,6,3].map(n=>`<button class="chip${n===avgN?' on':''}" data-avg="${n}">${n} mies.</button>`).join('')}</div>
+  <div class="tiles"><div class="t w"><small>Ostatnie ${ms.length} ${ms.length===1?'miesiąc':ms.length<5?'miesiące':'miesięcy'} · wydatki na tle dochodu</small>
   <div class="chart">${ms.map(x=>`<div class="col"><div class="stk">${[['--c1',x.fix],['--c2',x.irr]].map(([c,v])=>`<span style="height:${v/mx*100}%;background:var(${c})"></span>`).join('')}<em style="bottom:calc(${x.inc/mx*100}% - 1px)"></em></div><small>${esc(msh(x.k).slice(0,3))}</small></div>`).join('')}</div>
   <div class="sub" style="margin-top:8px"><span><i class="sd" style="background:var(--c1)"></i>Stałe <i class="sd" style="background:var(--c2);margin-left:8px"></i>Nieregularne <i class="sd" style="background:var(--text-light);margin-left:8px;height:3px"></i>Dochód</span></div></div>
-  <div class="t"><small>Średni dochód</small><b class="pos" style="font-size:20px">${zl(avg('inc'))}</b></div><div class="t"><small>Średni bilans</small><b style="font-size:20px">${zl(avg('bal'))}</b></div>
+  <div class="t"><small>Średni dochód · ${ms.length} mies.</small><b class="pos" style="font-size:20px">${zl(avg('inc'))}</b></div><div class="t"><small>Średni bilans</small><b style="font-size:20px">${zl(avg('bal'))}</b></div>
   <div class="t"><small>Średnio stałe</small><b class="c1" style="font-size:20px">${zl(avg('fix'))}</b></div><div class="t"><small>Średnio nieregularne</small><b class="c2" style="font-size:20px">${zl(avg('irr'))}</b></div></div>`;
 }
 function vStat(){
@@ -362,7 +365,7 @@ function vStat(){
   const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,10),tmx=top[0]?.[1]||1;
   const paid=ms.reduce((s,x)=>s+[...x.m.fix,...x.m.irr].filter(i=>i.p).length,0),all=ms.reduce((s,x)=>s+x.m.fix.length+x.m.irr.length,0);
   const slots=Array.from({length:12},(_,i)=>{const k=y+'-'+String(i+1).padStart(2,'0');return ms.find(x=>x.k===k)||{k,inc:0,fix:0,irr:0,none:true}});
-  return `${years.length>1?`<div class="yr">${years.map(v=>`<button class="chip${v===y?' on':''}" data-y="${v}">${v}</button>`).join('')}</div>`:''}
+  return `${years.length>1?`<div class="yr">${years.slice().reverse().map(v=>`<button class="chip${v===y?' on':''}" data-y="${v}">${v}</button>`).join('')}</div><p class="hint" style="margin:-2px 4px 8px">Przesuń palcem w lewo lub w prawo, aby zmienić rok.</p>`:''}
   <div class="tiles">
   <div class="t w"><small>Bilans roku ${y} · ${n} ${n===1?'miesiąc':n<5?'miesiące':'miesięcy'}</small><b class="huge ${bal<0?'neg':'pos'}">${zl(bal)}</b>
    <div class="bar"><span style="width:${inc?fix/Math.max(inc,exp)*100:0}%;background:var(--c1)"></span><span style="width:${inc?irr/Math.max(inc,exp)*100:0}%;background:var(--c2)"></span></div>
@@ -418,14 +421,19 @@ function renderTabs(){
 }
 function go(dir){
   const i=PAGES.findIndex(p=>p[0]===view);if(i<0)return;const j=i+dir;if(j<0||j>=PAGES.length)return;
-  view=PAGES[j][0];render();const mm=$('#main');mm.scrollTop=0;mm.classList.remove('inL','inR');void mm.offsetWidth;mm.classList.add(dir>0?'inL':'inR');
+  view=PAGES[j][0];render();const mm=$('#main');mm.scrollTop=0;mm.classList.remove('inL','inR');void mm.offsetWidth;mm.classList.add(dir>0?'inL':'inR');clearTimeout(mm._t);mm._t=setTimeout(()=>mm.classList.remove('inL','inR'),260);
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;const i=PAGES.findIndex(p=>p[0]===view),j=PAGES.findIndex(p=>p[0]===b.dataset.tab);if(j!==i)go(j-i)};
 {let sx=0,sy=0,st=0,ok=false;
  $('#main').addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();ok=true},{passive:true});
  $('#main').addEventListener('touchend',e=>{if(!ok)return;ok=false;const t0=e.changedTouches[0],dx=t0.clientX-sx,dy=t0.clientY-sy;
-   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-st<700)go(dx<0?1:-1)},{passive:true});}
-document.addEventListener('keydown',e=>{if($('#ov').classList.contains('on')||$('#drw').classList.contains('open'))return;if(e.key==='ArrowRight')go(1);if(e.key==='ArrowLeft')go(-1)});
+   if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-st<700){if(view==='year')goYear(dx<0?1:-1);else go(dx<0?1:-1)}},{passive:true});}
+document.addEventListener('keydown',e=>{if($('#ov').classList.contains('on')||$('#drw').classList.contains('open'))return;const f=view==='year'?goYear:go;if(e.key==='ArrowRight')f(1);if(e.key==='ArrowLeft')f(-1)});
+function goYear(dir){
+  const ys=[...new Set(S.months.map(m=>m.k.slice(0,4)))].sort();if(ys.length<2)return;
+  const curY=ys.includes(statY)?statY:(cur?cur.slice(0,4):ys[ys.length-1]),j=ys.indexOf(curY)+dir;if(j<0||j>=ys.length)return;
+  statY=ys[j];render();const mm=$('#main');mm.scrollTop=0;mm.classList.remove('inL','inR');void mm.offsetWidth;mm.classList.add(dir>0?'inL':'inR');clearTimeout(mm._t);mm._t=setTimeout(()=>mm.classList.remove('inL','inR'),260);
+}
 function render(){
   applySkin();
   if(!M()&&monthView())view='hello';
@@ -532,11 +540,13 @@ async function copyCsv(){
 // ---------- zdarzenia ----------
 $('#tadd').onclick=()=>editItem(view in SECL?view:'irr',null);
 $('#main').addEventListener('click',e=>{
-  const t=e.target.closest('[data-pay],[data-ed],[data-add],[data-y],[data-go],button[id]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-pay],[data-ed],[data-add],[data-y],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
   if(d.pay!=null){const x=M()[view][+d.pay];x.p=!x.p;commit();return}
-  if(d.ed!=null)return editItem(view,+d.ed);
+  if(d.ed!=null){const now=Date.now();if(lastTap.k===d.ed&&now-lastTap.t<400){lastTap={k:null,t:0};return editItem(view,+d.ed)}
+    lastTap={k:d.ed,t:now};t.classList.add('tap1');setTimeout(()=>t.classList.remove('tap1'),400);return}
   if(d.add)return editItem(d.add,null);
   if(d.y){statY=d.y;render();return}
+  if(d.avg){avgN=+d.avg;render();return}
   if(d.go){if(d.go.startsWith('m:')){cur=d.go.slice(2);view='sum'}else view=d.go.slice(2);render();$('#main').scrollTop=0;return}
   ({'s-theme':pickTheme,'s-upd':appUpdate,'s-save':saveFile,'s-open':openFile,'s-newm':newMonth,'s-ren':renameMonth,'s-csv':copyCsv,
     's-del':()=>{remember();const k=cur;S.months=S.months.filter(m=>m.k!==k);cur=S.months[0]?.k;view='sum';commit('Usunięto '+ml(k),true)}})[t.id]?.();
