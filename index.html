@@ -89,6 +89,7 @@ details.more[open] summary{margin-bottom:6px}
 .yr{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
 .dd{display:flex;align-items:center;gap:10px;width:100%;min-height:42px;margin:8px 0 2px;padding:0 12px;border-radius:12px;border:1px solid var(--border);background:var(--bg-medium);color:var(--text-light);font-weight:700;font-size:14px;cursor:pointer;text-align:left}
 .dd span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dd .dch{color:var(--text-muted);width:18px;height:18px}.dd:active{transform:scale(.98)}
+.segs{display:flex;gap:3px;margin:6px 0 8px}.segs i{flex:1;height:12px;border-radius:3px;background:var(--bg-medium);min-width:4px}.segs i.on{background:var(--ok)}
 .dn{display:flex;justify-content:center;margin:6px 0}
 .lg{display:grid;gap:2px}.lg div{display:grid;grid-template-columns:12px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:13px;padding:2px 0}
 .lg i{width:10px;height:10px;border-radius:3px}.lg span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lg b{font-size:12px!important;margin:0!important;color:var(--text-muted);font-weight:600;white-space:nowrap}
@@ -193,7 +194,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='3.0';
+const APP_VERSION='3.1';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -330,10 +331,21 @@ function title(){
   const L={det:detSel?detSel.v:'Szczegóły',hello:'Budżet domowy',stat:'Statystyki',year:'Podsumowanie',sum:'Podsumowanie',cele:'Cele',hist:'Historia',set:'Ustawienia',...SECL};
   return monthView()&&M()?`${L[view]} · ${msh(cur)}`:L[view];
 }
+function perDay(m,c){
+  const now=new Date(),ym=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+  const[y,mo]=m.k.split('-').map(Number),last=new Date(y,mo,0).getDate();
+  let days,lbl;
+  if(m.k===ym){days=last-now.getDate()+1;lbl='Do końca miesiąca · '+days+' '+(days===1?'dzień':'dni')}
+  else if(m.k>ym){days=last;lbl='Cały miesiąc · '+days+' dni'}
+  else return '';
+  const v=r2(c.bal/days);
+  return `<div class="t w"><small>Wolne na dzień · ${lbl}</small><b class="${v<0?'neg':'pos'}">${zl(v)} / dzień</b><div class="sub"><span>${v<0?'Wydatki przekraczają dochody – brakuje '+zl(-c.bal)+' do końca miesiąca':'tyle możesz wydać dziennie, żeby po wszystkich opłatach zostało 0 zł'}</span></div></div>`;
+}
 function vSum(m){
   const c=calc(m),base=Math.max(c.inc,c.exp)||1,free=Math.max(c.bal,0);
   const segs=[['--c1',c.fix,'Stałe'],['--c2',c.irr,'Nieregularne'],['--bg-medium',free,'Nadwyżka']];
   const paid=r2([...m.fix,...m.irr].filter(x=>x.p).reduce((s,x)=>s+(+x.a||0),0)),left=r2(c.inc-paid),pp=c.exp?Math.min(100,Math.round(paid/c.exp*100)):0;
+  const all=[...m.fix,...m.irr];
   const due=[];[['fix',m.fix],['irr',m.irr]].forEach(([s,l])=>l.forEach((x,i)=>{if(!x.p)due.push({s,i,x})}));due.sort((a,b)=>b.x.a-a.x.a);
   return `<div class="tiles">
   <div class="t w"><small>Bilans · ${esc(ml(m.k))}</small><b class="huge ${c.bal<0?'neg':''}">${zl(c.bal)}</b>
@@ -343,6 +355,10 @@ function vSum(m){
   <div class="t"><small>Wydatki</small><b>${zl(c.exp)}</b><div class="sub"><span>${c.inc?Math.round(c.exp/c.inc*100):0}% dochodu</span></div></div>
   <div class="t"><small>Do zapłaty</small><b class="${due.length?'c2':'pos'}">${zl(sum(c.unp))}</b><div class="trk"><i style="width:${pp}%;background:var(--ok)"></i></div><div class="sub" style="margin-top:5px"><span>opłacono ${pp}%</span></div></div>
   <div class="t"><small>Wolne</small><b class="${left<0?'neg':'pos'}">${zl(left)}</b><div class="sub"><span>dochody minus opłacone</span></div></div>
+  ${perDay(m,c)}
+  <div class="t w"><small>Opłacone pozycje</small><b>${all.filter(x=>x.p).length} z ${all.length}</b>
+   <div class="segs">${all.map(x=>`<i class="${x.p?'on':''}" title="${esc(x.n)}"></i>`).join('')}</div>
+   <div class="sub"><span>${zl(paid)} z ${zl(c.exp)} · zostało ${zl(r2(c.exp-paid))}</span></div></div>
   </div>`;
 }
 function row(x,sec,i){
