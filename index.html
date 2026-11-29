@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Budżet domowy</title>
+<title>budget</title>
 <meta name="theme-color" content="#242424">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Budżet">
+<meta name="apple-mobile-web-app-title" content="budget">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <style>
@@ -185,20 +185,20 @@ div.sr{cursor:default}
 <div id="app">
   <div class="top">
     <button class="ib" id="mopen" aria-label="Menu"><span class="ham"><i></i><i></i><i></i></span></button>
-    <div class="ttl" id="ttl">Budżet</div>
+    <div class="ttl" id="ttl">budget</div>
     <button class="ib" id="tadd" aria-label="Dodaj"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
   </div>
   <div class="tabs" id="tabs"></div>
   <div id="main"></div>
   <div class="bot" id="bot"></div>
 </div>
-<div id="drw"><div class="bd"></div><nav aria-label="Menu"><div class="mh"><span>Budżet</span><button class="mx" id="mclose" aria-label="Zamknij">×</button></div><div class="mi" id="mi"></div></nav></div>
+<div id="drw"><div class="bd"></div><nav aria-label="Menu"><div class="mh"><span>budget</span><button class="mx" id="mclose" aria-label="Zamknij">×</button></div><div class="mi" id="mi"></div></nav></div>
 <div class="ov" id="ov"><div class="mod" id="mod" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast"><span id="tmsg"></span><button id="tundo">Cofnij</button></div>
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='3.9';
+const APP_VERSION='4.0';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -278,18 +278,18 @@ function storageInfo(){
   const kb=Math.max(1,Math.round(lastBytes/1024));
   return{t:(backend==='indexedDB'?'IndexedDB':'localStorage')+' · ok. '+kb+' kB'+(lastLocal?' · '+lastLocal.toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'}):''),bad:false};
 }
-const fname=()=>'budzet-'+new Date().toISOString().slice(0,10)+'.json';
+const fname=()=>'budget.json';
 function markSaved(){dirty=false;try{localStorage.setItem(LSF,new Date().toISOString())}catch(e){}render()}
 async function saveFile(){
   const json=JSON.stringify({...S,app:'budzet',saved:new Date().toISOString()},null,1);
   const blob=new Blob([json],{type:'application/json'});
   if(window.showSaveFilePicker){
-    try{const h=await showSaveFilePicker({suggestedName:fname(),types:[{description:'Budżet JSON',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(json);await w.close();markSaved();toast('Zapisano do pliku');return}
+    try{const h=await showSaveFilePicker({suggestedName:fname(),types:[{description:'budget JSON',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(json);await w.close();markSaved();toast('Zapisano do pliku');return}
     catch(e){if(e&&e.name==='AbortError')return}
   }
   const file=new File([blob],fname(),{type:'application/json'});
   if(navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){
-    try{await navigator.share({files:[file],title:'Budżet – kopia danych'});markSaved();toast('Plik gotowy – wybierz „Zachowaj w Plikach”');return}
+    try{await navigator.share({files:[file],title:'budget – kopia danych'});markSaved();toast('Plik gotowy – wybierz „Zachowaj w Plikach”');return}
     catch(e){if(e&&e.name==='AbortError')return}
   }
   const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=fname();document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),3000);
@@ -332,7 +332,7 @@ $('#mi').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!
 // ---------- widoki ----------
 const monthView=()=>!['cele','hist','stat','year','set','hello','det'].includes(view);
 function title(){
-  const L={det:detSel?detSel.v:'Szczegóły',hello:'Budżet domowy',stat:'Statystyki',year:'Podsumowanie',sum:'Podsumowanie',cele:'Cele',hist:'Historia',set:'Ustawienia',...SECL};
+  const L={det:detSel?detSel.v:'Szczegóły',hello:'budget',stat:'Statystyki',year:'Podsumowanie',sum:'Podsumowanie',cele:'Cele',hist:'Historia',set:'Ustawienia',...SECL};
   return monthView()&&M()?`${L[view]} · ${msh(cur)}`:L[view];
 }
 function perDay(m,c){

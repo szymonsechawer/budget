@@ -1,4 +1,4 @@
-# Budżet domowy
+# budget
 
 Prosta aplikacja PWA do prowadzenia domowego budżetu: dochody, wydatki
 stałe i nieregularne, oszczędności, cele oraz historia miesięcy.
@@ -11,7 +11,7 @@ Aplikacja działa w całości w przeglądarce, bez backendu i bez budowania.
 - Dane zapisują się automatycznie w pamięci przeglądarki na urządzeniu
   (localStorage).
 - **Menu → Baza danych → Zapisz do pliku** zapisuje wszystko (miesiące,
-  pozycje, odhaczenia, cele, motyw) do pliku `budzet-RRRR-MM-DD.json`.
+  pozycje, odhaczenia, cele, motyw) do pliku `budget.json`.
 - **Otwórz plik** wczytuje taki plik, np. na innym urządzeniu.
 - Pliki z danymi nie są częścią repozytorium – repozytorium jest publiczne,
   więc nie wrzucaj tu swoich plików JSON.

@@ -1,6 +1,6 @@
 {
-  "name": "Budżet domowy",
-  "short_name": "Budżet",
+  "name": "budget",
+  "short_name": "budget",
   "description": "Domowy budżet: dochody, wydatki stałe i nieregularne, oszczędności, cele i historia miesięcy",
   "lang": "pl",
   "start_url": "./index.html",
