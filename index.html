@@ -107,6 +107,8 @@ details.more[open] summary{margin-bottom:6px}
 .r{display:flex;align-items:center;gap:10px;background:var(--bg-entry);border:1px solid var(--border);border-radius:8px;padding:5px 8px;cursor:pointer;min-height:46px}
 .r:active{opacity:1}
 .tg{color:var(--text-muted)}
+.ck.au{background:transparent;border-color:var(--border);color:var(--text-muted);cursor:default}
+.r.paid.au .am i{color:var(--text-muted)}
 .ck.lk{opacity:.55;cursor:default}
 .arch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg-entry);border:1px solid var(--c2);border-radius:12px;padding:8px 10px;margin-bottom:8px}
 .arch.un{border-color:var(--accent)}
@@ -194,7 +196,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='3.6';
+const APP_VERSION='3.7';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -220,7 +222,7 @@ let S=EMPTY();try{const r=localStorage.getItem(LS);if(r)S=JSON.parse(r)}catch(e)
 S.settings=S.settings||{theme:''};S.payers=S.payers||['S','R','800+','O'];S.goals=S.goals||[];
 S.months.sort((a,b)=>b.k.localeCompare(a.k));
 // Zakładka Oszczędności została usunięta: jej pozycje przechodzą do wydatków nieregularnych (bilans bez zmian).
-function migrate(D){for(const m of D.months||[]){if(m.sav&&m.sav.length){m.irr=m.irr||[];m.irr.push(...m.sav.map(x=>({...x,d:x.d?'Oszczędności · '+x.d:'Oszczędności'})));m.sav=[]}}return D}
+function migrate(D){for(const m of D.months||[]){for(const x of [...(m.fix||[]),...(m.irr||[])]){if(x.auto===undefined&&/^(jedzenie|paliwo)$/i.test((x.n||'').trim()))x.auto=true;if(x.auto)x.p=true}if(m.sav&&m.sav.length){m.irr=m.irr||[];m.irr.push(...m.sav.map(x=>({...x,d:x.d?'Oszczędności · '+x.d:'Oszczędności'})));m.sav=[]}}return D}
 migrate(S);S.tags=S.tags||[];
 let topMode=null,unlockK=null,lastTap={k:null,t:0},avgN=12,statY=null,cur=S.months[0]?.k,view='sum',undo=null,timer=null,dirty=false;try{dirty=localStorage.getItem(LSF)==='0'}catch(e){}
 const M=()=>S.months.find(m=>m.k===cur);
@@ -363,8 +365,8 @@ function vSum(m){
 }
 function row(x,sec,i){
   const meta=[...(x.t||[]).map(g=>'<span class="tg">'+esc(g)+'</span>'),x.d?esc(x.d):''].filter(Boolean).join(' · ');
-  const ck=sec==='inc'?'':locked()?`<span class="ck lk${x.p?' on':''}" aria-hidden="true">${x.p?CHK:''}</span>`:`<button class="ck${x.p?' on':''}" data-pay="${i}" aria-label="${x.p?'Opłacone':'Nieopłacone'}">${x.p?'<svg class="i" viewBox="0 0 24 24" style="width:18px"><path d="m5 12 5 5 9-10"/></svg>':''}</button>`;
-  return `<div class="r${x.p&&sec!=='inc'?' paid':''}" data-ed="${i}">${ck}<div class="rt"><span class="rn">${esc(x.n)}</span>${meta?`<span class="rs">${meta}</span>`:''}</div><div class="am"><b>${zl(x.a)}</b><i>${sec==='inc'?'wpływ':x.p?'✓ opłacone':'do zapłaty'}</i></div></div>`;
+  const ck=sec==='inc'?'':x.auto?'<span class="ck au" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" style="width:16px"><path d="M12 3v18M7 8h7a3 3 0 0 1 0 6H8"/></svg></span>':locked()?`<span class="ck lk${x.p?' on':''}" aria-hidden="true">${x.p?CHK:''}</span>`:`<button class="ck${x.p?' on':''}" data-pay="${i}" aria-label="${x.p?'Opłacone':'Nieopłacone'}">${x.p?'<svg class="i" viewBox="0 0 24 24" style="width:18px"><path d="m5 12 5 5 9-10"/></svg>':''}</button>`;
+  return `<div class="r${x.p&&sec!=='inc'?' paid':''}${x.auto?' au':''}" data-ed="${i}">${ck}<div class="rt"><span class="rn">${esc(x.n)}</span>${meta?`<span class="rs">${meta}</span>`:''}</div><div class="am"><b>${zl(x.a)}</b><i>${sec==='inc'?'wpływ':x.auto?'przeznaczone':x.p?'✓ opłacone':'do zapłaty'}</i></div></div>`;
 }
 function vSec(m,sec){
   const list=m[sec];
@@ -583,13 +585,16 @@ function editItem(sec,i){
   <div class="fr"><label for="fn">Nazwa</label><input class="en" id="fn" value="${esc(x.n)}" required></div>
   <div class="fr"><label for="fa">Kwota (zł)</label><input class="en" id="fa" inputmode="decimal" value="${dec(x.a)}" required></div>
   <div class="fr" id="ftr" style="align-items:flex-start"><label style="padding-top:8px">Tagi</label>${S.tags.length?`<div style="flex:1"><div class="chips" id="ft">${S.tags.map(g=>`<button type="button" class="chip${(x.t||[]).includes(g)?' on':''}" data-tg="${esc(g)}">${esc(g)}</button>`).join('')}</div><label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="fall" style="width:20px;height:20px"> Ustaw te tagi we wszystkich miesiącach dla pozycji o tej nazwie</label></div>`:'<span class="hint" style="margin:8px 0 0">Brak tagów – utwórz je w Ustawieniach → Tagi.</span>'}</div>
+  <div class="fr" id="fau"><label></label><label class="hint" style="display:flex;gap:8px;align-items:center;margin:0;width:auto;flex:1"><input type="checkbox" id="fauto" style="width:20px;height:20px"${x.auto?' checked':''}> Kwota przeznaczona – od razu odliczana, bez odhaczania</label></div>
   <div class="fr"><label for="fd">Notatka</label><input class="en" id="fd" value="${esc(x.d)}"></div></div>${foot(!isNew)}</form>`,el=>{
+    const syncA=()=>{el.querySelector('#fau').style.display=el.querySelector('#fs').value==='inc'?'none':''};syncA();el.querySelector('#fs').addEventListener('change',syncA);
     el.querySelector('#ft')?.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)b.classList.toggle('on')});
     el.querySelector('#fx').onclick=close;
     el.querySelector('#fdel')?.addEventListener('click',()=>{remember();m[sec].splice(i,1);close();commit('Usunięto „'+x.n+'”',true)});
     el.querySelector('#fm').onsubmit=e=>{e.preventDefault();const a=num(el.querySelector('#fa').value);if(isNaN(a)){toast('Podaj poprawną kwotę');return}
       const s2=isNew?el.querySelector('#fs').value:sec;
       const o={...x,n:el.querySelector('#fn').value.trim()||'Bez nazwy',a,d:el.querySelector('#fd').value.trim(),t:[...el.querySelectorAll('#ft .chip.on')].map(b=>b.dataset.tg)};
+      if(s2!=='inc'){o.auto=!!el.querySelector('#fauto')?.checked;if(o.auto)o.p=true;else if(x.auto)o.p=false}else{delete o.auto}
       let more=0;if(el.querySelector('#fall')?.checked){const nm=o.n.toLowerCase();S.months.forEach(mm=>[...mm.inc,...mm.fix,...mm.irr].forEach(it=>{if(it!==x&&it.n.trim().toLowerCase()===nm.trim()){it.t=[...o.t];more++}}))}
       if(isNew){m[s2].push(o);view=s2}else m[sec][i]=o;close();commit(more?'Zapisano · tagi ustawione też w '+more+' innych pozycjach':'Zapisano')};
   });
@@ -609,7 +614,7 @@ function newMonth(){
       if(S.months.some(m=>m.k===nk)){cur=nk;close();render();toast('Ten miesiąc już istnieje');return}
       const src=S.months.find(m=>m.k===el.querySelector('#fs')?.value),on=[...el.querySelectorAll('#fc .chip.on')].map(b=>b.dataset.s);
       const nm={k:nk,inc:[],fix:[],irr:[],sav:[],tz:[],ti:[]};
-      if(src)SECS.forEach(([s])=>{if(on.includes(s))nm[s]=src[s].map(x=>({...x,p:false}))});
+      if(src)SECS.forEach(([s])=>{if(on.includes(s))nm[s]=src[s].map(x=>({...x,p:!!x.auto}))});
       S.months.push(nm);S.months.sort((a,b)=>b.k.localeCompare(a.k));cur=nk;unlockK=null;view='sum';close();commit(S.months[0].k===nk?'Utworzono '+ml(nk)+(S.months[1]?' · '+ml(S.months[1].k)+' przeszedł do historii':''):'Dodano '+ml(nk)+' do historii')};
   });
 }
@@ -677,6 +682,7 @@ $('#main').addEventListener('click',e=>{
   if(d.sumed){const now=Date.now();if(lastTap.k==='s'+d.sumed&&now-lastTap.t<400){lastTap={k:null,t:0};const[s,i]=d.sumed.split(':');return editItem(s,+i)}
     lastTap={k:'s'+d.sumed,t:now};t.classList.add('tap1');setTimeout(()=>t.classList.remove('tap1'),400);return}
   if(d.pay!=null&&locked())return;
+  if(d.pay!=null&&M()[view][+d.pay]?.auto)return;
   if(d.pay!=null){const x=M()[view][+d.pay];x.p=!x.p;commit();return}
   if(d.ed!=null){const now=Date.now();if(lastTap.k===d.ed&&now-lastTap.t<400){lastTap={k:null,t:0};return editItem(view,+d.ed)}
     lastTap={k:d.ed,t:now};t.classList.add('tap1');setTimeout(()=>t.classList.remove('tap1'),400);return}
