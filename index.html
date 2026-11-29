@@ -194,7 +194,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='3.4';
+const APP_VERSION='3.5';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -353,7 +353,7 @@ function vSum(m){
    <div class="sub">${segs.map(s=>`<span><i class="sd" style="background:var(${s[0]})"></i>${s[2]}: ${zl(s[1])}</span>`).join('')}</div></div>
   <div class="t" data-go="v:inc"><small>Dochody</small><b class="pos">${zl(c.inc)}</b><div class="sub"><span>${m.inc.length} ${m.inc.length===1?'pozycja':m.inc.length<5?'pozycje':'pozycji'}</span></div></div>
   <div class="t"><small>Wydatki</small><b>${zl(c.exp)}</b><div class="sub"><span>${c.inc?Math.round(c.exp/c.inc*100):0}% dochodu</span></div></div>
-  <div class="t"><small>Do zapłaty</small><b class="${due.length?'c5':'pos'}">${zl(sum(c.unp))}</b><div class="trk"><i style="width:${pp}%;background:var(--ok)"></i></div><div class="sub" style="margin-top:5px"><span>opłacono ${pp}%</span></div></div>
+  <div class="t"><small>Do zapłaty</small><b class="c2">${zl(sum(c.unp))}</b><div class="trk"><i style="width:${pp}%;background:var(--ok)"></i></div><div class="sub" style="margin-top:5px"><span>opłacono ${pp}%</span></div></div>
   <div class="t"><small>Wolne</small><b class="${left<0?'neg':'c1'}">${zl(left)}</b><div class="sub"><span>dochody minus opłacone</span></div></div>
   ${perDay(m,c)}
   <div class="t w"><small>Opłacone pozycje</small><b>${all.filter(x=>x.p).length} z ${all.length}</b>
