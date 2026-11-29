@@ -172,7 +172,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='1.5';
+const APP_VERSION='1.6';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -289,7 +289,7 @@ function buildMenu(){
   if(m){h+=`<div class="ms">${esc(ml(m.k))}</div>`+mItem('Podsumowanie',{icon:'sum',on:view==='sum',act:'v:sum'});
     SECS.forEach(([k,t])=>h+=mItem(t,{count:m[k].length,on:view===k,act:'v:'+k}));
 }
-  h+='<div class="ms">Więcej</div>'+mItem('Cele',{icon:'goal',count:S.goals.length,on:view==='cele',act:'v:cele'})+mItem('Historia',{icon:'hist',count:S.months.length,on:view==='hist',act:'v:hist'})+mItem('Statystyki',{icon:'sum',on:view==='stat',act:'v:stat'})+mItem('Ustawienia',{icon:'set',on:view==='set',act:'v:set'});
+  h+='<div class="ms">Więcej</div>'+mItem('Cele',{icon:'goal',count:S.goals.length,on:view==='cele',act:'v:cele'})+mItem('Historia',{icon:'hist',count:S.months.length,on:view==='hist',act:'v:hist'})+mItem('Statystyki',{icon:'sum',on:view==='stat',act:'v:stat'})+mItem('Podsumowanie roku',{icon:'cal',on:view==='year',act:'v:year'})+mItem('Ustawienia',{icon:'set',on:view==='set',act:'v:set'});
   h+='<div class="ms">Baza danych</div>'+mItem('Zapisz do pliku',{icon:'save',count:dirty?'!':null,neg:true,act:'save'})+mItem('Otwórz plik',{icon:'open',act:'open'})+`<div class="mv">Ostatni zapis do pliku: ${esc(lastSaved())}</div>`;
 
   $('#mi').innerHTML=h;
@@ -301,9 +301,9 @@ $('#mi').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!
   setTimeout(()=>{if(a==='save')saveFile();else if(a==='open')openFile();else if(a==='add')editItem(view in SECL?view:'irr',null);else if(a==='newm')newMonth();else if(a.startsWith('v:')){view=a.slice(2);render()}else if(a.startsWith('m:')){cur=a.slice(2);if(!monthView())view='sum';render()}},180)});
 
 // ---------- widoki ----------
-const monthView=()=>!['cele','hist','stat','set','hello'].includes(view);
+const monthView=()=>!['cele','hist','stat','year','set','hello'].includes(view);
 function title(){
-  const L={hello:'Budżet domowy',stat:'Statystyki',sum:'Podsumowanie',cele:'Cele',hist:'Historia',set:'Ustawienia',...SECL};
+  const L={hello:'Budżet domowy',stat:'Statystyki',year:'Podsumowanie roku',sum:'Podsumowanie',cele:'Cele',hist:'Historia',set:'Ustawienia',...SECL};
   return monthView()&&M()?`${L[view]} · ${msh(cur)}`:L[view];
 }
 function goalsHtml(){
@@ -313,7 +313,7 @@ function goalsHtml(){
 function vSum(m){
   const c=calc(m),base=Math.max(c.inc,c.exp)||1,free=Math.max(c.bal,0);
   const segs=[['--c1',c.fix,'Stałe'],['--c2',c.irr,'Nieregularne'],['--bg-medium',free,'Wolne']];
-  const gHave=r2(S.goals.reduce((s,g)=>s+(+g.have||0),0)),gTarget=r2(S.goals.reduce((s,g)=>s+(+g.target||0),0)),gPct=gTarget?Math.min(100,Math.round(gHave/gTarget*100)):0;
+  const paid=r2([...m.fix,...m.irr].filter(x=>x.p).reduce((s,x)=>s+(+x.a||0),0)),left=r2(c.inc-paid);
   return `<div class="tiles">
   <div class="t w"><small>Bilans · ${esc(ml(m.k))}</small><b class="huge ${c.bal<0?'neg':''}">${zl(c.bal)}</b>
    <div class="bar">${segs.map(s=>`<span style="width:${s[1]/base*100}%;background:var(${s[0]})"></span>`).join('')}</div>
@@ -321,7 +321,7 @@ function vSum(m){
   <div class="t" data-go="v:inc"><small>Dochody</small><b class="pos">${zl(c.inc)}</b><div class="sub"><span>${m.inc.length} pozycje</span></div></div>
   <div class="t"><small>Wydatki</small><b>${zl(c.exp)}</b><div class="sub"><span>${c.inc?Math.round(c.exp/c.inc*100):0}% dochodu</span></div></div>
   <div class="t" data-go="v:fix"><small>Do zapłaty</small><b class="${c.unp.length?'c2':'pos'}">${zl(sum(c.unp))}</b><div class="sub"><span>${c.unp.length?c.unp.length+' nieopłaconych':'wszystko opłacone'}</span></div></div>
-  <div class="t" data-go="v:cele"><small>Cele</small><b class="c3">${zl(gHave)}</b><div class="sub"><span>${S.goals.length?gPct+'% z '+zl(gTarget):'brak celów'}</span></div><div class="trk"><i style="width:${gPct}%;background:var(--c3)"></i></div></div>
+  <div class="t"><small>Zostało</small><b class="${left<0?'neg':'pos'}">${zl(left)}</b><div class="sub"><span>dochody minus już opłacone</span></div></div>
   </div>`;
 }
 function row(x,sec,i){
@@ -349,7 +349,13 @@ function vHist(){
   return `<div class="lbl">Otwarty miesiąc</div><div class="rows">${now?mCard(now):''}</div>
   ${rest.length?`<details class="more"><summary>Pozostałe miesiące (${rest.length})</summary><div class="rows">${rest.map(mCard).join('')}</div></details>`:''}
   <button class="add" id="s-newm">+ Nowy miesiąc</button>
-  <div class="lbl">Wykres</div><div class="tiles"><div class="t w"><small>Wydatki na tle dochodu</small>
+`;
+}
+function vCharts(){
+  const ms=[...S.months].reverse().map(m=>({k:m.k,...calc(m)})),mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.exp)));
+  const avg=k=>ms.length?r2(ms.reduce((s,x)=>s+x[k],0)/ms.length):0;
+  if(!ms.length)return '<div class="empty">Brak danych.</div>';
+  return `<div class="tiles"><div class="t w"><small>Wydatki na tle dochodu</small>
   <div class="chart">${ms.map(x=>`<div class="col"><div class="stk">${[['--c1',x.fix],['--c2',x.irr]].map(([c,v])=>`<span style="height:${v/mx*100}%;background:var(${c})"></span>`).join('')}<em style="bottom:calc(${x.inc/mx*100}% - 1px)"></em></div><small>${esc(msh(x.k).slice(0,3))}</small></div>`).join('')}</div>
   <div class="sub" style="margin-top:8px"><span><i class="sd" style="background:var(--c1)"></i>Stałe <i class="sd" style="background:var(--c2);margin-left:8px"></i>Nieregularne <i class="sd" style="background:var(--text-light);margin-left:8px;height:3px"></i>Dochód</span></div></div>
   <div class="t"><small>Średni dochód</small><b class="pos" style="font-size:20px">${zl(avg('inc'))}</b></div><div class="t"><small>Średni bilans</small><b style="font-size:20px">${zl(avg('bal'))}</b></div>
@@ -410,6 +416,7 @@ function vSet(){
   <p class="hint" style="margin:8px 8px 0">Sprawdza, czy na serwerze jest nowsza wersja, i ją instaluje. Twoje dane zostają w telefonie.</p>`;
 }
 function renderBot(){
+  $('#bot').innerHTML='';$('#bot').style.display='none';return;
   if(!monthView()||!M()){$('#bot').innerHTML='';$('#bot').style.display='none';return}
   $('#bot').style.display='';
   const i=S.months.findIndex(m=>m.k===cur),older=S.months[i+1],newer=S.months[i-1];
@@ -437,7 +444,7 @@ function render(){
   if(!M()&&monthView())view='hello';
   $('#ttl').textContent=title();
   const m=M();
-  $('#main').innerHTML=view==='hello'?vHello():view==='stat'?vStat():view==='cele'?vCele():view==='hist'?vHist():view==='set'?vSet():view in SECL?vSec(m,view):vSum(m);
+  $('#main').innerHTML=view==='hello'?vHello():view==='stat'?vCharts():view==='year'?vStat():view==='cele'?vCele():view==='hist'?vHist():view==='set'?vSet():view in SECL?vSec(m,view):vSum(m);
   renderTabs();
   renderBot();
   if($('#drw').classList.contains('open'))buildMenu();
