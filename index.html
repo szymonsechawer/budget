@@ -94,6 +94,7 @@ details.more[open] summary{margin-bottom:6px}
 .rows{display:flex;flex-direction:column;gap:5px;margin-top:4px}
 .r{display:flex;align-items:center;gap:10px;background:var(--bg-entry);border:1px solid var(--border);border-radius:8px;padding:5px 8px;cursor:pointer;min-height:46px}
 .r:active{opacity:1}
+.tg{color:var(--text-muted)}
 .ck.lk{opacity:.55;cursor:default}
 .arch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg-entry);border:1px solid var(--c2);border-radius:12px;padding:8px 10px;margin-bottom:8px}
 .arch.un{border-color:var(--accent)}
@@ -181,7 +182,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='2.2';
+const APP_VERSION='2.3';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -198,7 +199,7 @@ const IC={
  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',env:'<rect x="3" y="6" width="18" height="13" rx="2"/><path d="m3 8 9 6 9-6"/>',
  goal:'<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>',hist:'<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
  set:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
- save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>',open:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',upd:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',theme:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>',
+ save:'<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3M8 21v-7h8v7"/>',open:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',db:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',upd:'<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',tag:'<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>',copy:'<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',theme:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/>',
  edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',people:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>'};
 const svg=k=>`<svg class="i" viewBox="0 0 24 24">${IC[k]}</svg>`;
 const THEMES=[['','Domyślny'],['kino','Ciemny'],['jasny','Jasny']];
@@ -208,8 +209,8 @@ S.settings=S.settings||{theme:''};S.payers=S.payers||['S','R','800+','O'];S.goal
 S.months.sort((a,b)=>b.k.localeCompare(a.k));
 // Zakładka Oszczędności została usunięta: jej pozycje przechodzą do wydatków nieregularnych (bilans bez zmian).
 function migrate(D){for(const m of D.months||[]){if(m.sav&&m.sav.length){m.irr=m.irr||[];m.irr.push(...m.sav.map(x=>({...x,d:x.d?'Oszczędności · '+x.d:'Oszczędności'})));m.sav=[]}}return D}
-migrate(S);
-let unlockK=null,lastTap={k:null,t:0},avgN=12,statY=null,cur=S.months[0]?.k,view='sum',undo=null,timer=null,dirty=false;try{dirty=localStorage.getItem(LSF)==='0'}catch(e){}
+migrate(S);S.tags=S.tags||[];
+let topMode=null,unlockK=null,lastTap={k:null,t:0},avgN=12,statY=null,cur=S.months[0]?.k,view='sum',undo=null,timer=null,dirty=false;try{dirty=localStorage.getItem(LSF)==='0'}catch(e){}
 const M=()=>S.months.find(m=>m.k===cur);
 const isCurrent=()=>!!(S.months[0]&&cur===S.months[0].k);
 const locked=()=>!!M()&&!isCurrent()&&unlockK!==cur;
@@ -250,7 +251,7 @@ addEventListener('pagehide',flush);
 async function loadStored(){
   let fromIdb=null;
   try{await idbOpen();backend='indexedDB';const r=await idbGet(IDB_KEY);if(r)fromIdb=JSON.parse(r)}catch(e){backend='localStorage'}
-  if(fromIdb&&Array.isArray(fromIdb.months)){S=migrate(fromIdb);S.settings=S.settings||{theme:''};S.goals=S.goals||[];S.months.sort((a,b)=>b.k.localeCompare(a.k));if(!M())cur=S.months[0]?.k;if(view==='hello'&&M())view='sum';lastBytes=JSON.stringify(S).length}
+  if(fromIdb&&Array.isArray(fromIdb.months)){S=migrate(fromIdb);S.tags=S.tags||[];S.settings=S.settings||{theme:''};S.goals=S.goals||[];S.months.sort((a,b)=>b.k.localeCompare(a.k));if(!M())cur=S.months[0]?.k;if(view==='hello'&&M())view='sum';lastBytes=JSON.stringify(S).length}
   else if(backend==='indexedDB'&&S.months.length){try{await idbPut(IDB_KEY,snap());lastBytes=snap().length}catch(e){}}
   else lastBytes=S.months.length?snap().length:0;
   if(navigator.storage&&navigator.storage.persist){try{persisted=await navigator.storage.persisted();if(!persisted)persisted=await navigator.storage.persist()}catch(e){}}
@@ -284,7 +285,7 @@ $('#fopen').onchange=async e=>{
   let d;try{d=JSON.parse(await f.text())}catch(err){toast('To nie jest poprawny plik JSON');return}
   if(!d||!Array.isArray(d.months)){toast('Ten plik nie zawiera danych budżetu');return}
   const has=S.months.length;
-  const go=()=>{remember();S={v:2,months:migrate(d).months,goals:d.goals||[],settings:d.settings||{theme:''},payers:d.payers||[]};S.months.sort((a,b)=>b.k.localeCompare(a.k));cur=S.months[0]?.k;view='sum';save();markSaved();close();toast('Wczytano '+S.months.length+' mies. z pliku',true)};
+  const go=()=>{remember();S={v:2,months:migrate(d).months,tags:d.tags||[],goals:d.goals||[],settings:d.settings||{theme:''},payers:d.payers||[]};S.months.sort((a,b)=>b.k.localeCompare(a.k));cur=S.months[0]?.k;view='sum';save();markSaved();close();toast('Wczytano '+S.months.length+' mies. z pliku',true)};
   if(!has)return go();
   modal(`<div class="mhd">Otworzyć plik?</div><div class="mbd"><p style="margin:0">Dane z pliku <b>${esc(f.name)}</b> (${d.months.length} mies.) zastąpią to, co masz teraz w aplikacji (${S.months.length} mies.).</p><p class="hint">Po wczytaniu możesz to cofnąć przyciskiem „Cofnij”.</p></div><div class="mft"><button class="btn sec" id="fx">Anuluj</button><button class="btn" id="fgo">Wczytaj</button></div>`,el=>{el.querySelector('#fx').onclick=close;el.querySelector('#fgo').onclick=go});
 };
@@ -334,7 +335,7 @@ function vSum(m){
   </div>`;
 }
 function row(x,sec,i){
-  const meta=[x.d].filter(Boolean).map(esc).join(' · ');
+  const meta=[...(x.t||[]).map(g=>'<span class="tg">'+esc(g)+'</span>'),x.d?esc(x.d):''].filter(Boolean).join(' · ');
   const ck=sec==='inc'?'':locked()?`<span class="ck lk${x.p?' on':''}" aria-hidden="true">${x.p?CHK:''}</span>`:`<button class="ck${x.p?' on':''}" data-pay="${i}" aria-label="${x.p?'Opłacone':'Nieopłacone'}">${x.p?'<svg class="i" viewBox="0 0 24 24" style="width:18px"><path d="m5 12 5 5 9-10"/></svg>':''}</button>`;
   return `<div class="r${x.p&&sec!=='inc'?' paid':''}" data-ed="${i}">${ck}<div class="rt"><span class="rn">${esc(x.n)}</span>${meta?`<span class="rs">${meta}</span>`:''}</div><div class="am"><b>${zl(x.a)}</b><i>${sec==='inc'?'wpływ':x.p?'✓ opłacone':'do zapłaty'}</i></div></div>`;
 }
@@ -372,8 +373,9 @@ function vStat(){
   const inc=T('inc'),fix=T('fix'),irr=T('irr'),exp=T('exp'),bal=T('bal');
   const best=ms.reduce((a,x)=>!a||x.bal>a.bal?x:a,null),worst=ms.reduce((a,x)=>!a||x.bal<a.bal?x:a,null);
   const mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.exp)));
-  const by={};ms.forEach(x=>[...x.m.fix,...x.m.irr].forEach(it=>{const key=it.n.trim();by[key]=r2((by[key]||0)+(+it.a||0))}));
-  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,10),tmx=top[0]?.[1]||1;
+  const mode=topMode||(S.tags.length?'tag':'name');
+  const by={};ms.forEach(x=>[...x.m.fix,...x.m.irr].forEach(it=>{const keys=mode==='tag'?((it.t&&it.t.length)?it.t:['Bez tagu']):[it.n.trim()];keys.forEach(key=>{by[key]=r2((by[key]||0)+(+it.a||0))})}));
+  const top=Object.entries(by).sort((a,b)=>b[1]-a[1]).slice(0,mode==='tag'?50:10),tmx=top[0]?.[1]||1;
   const paid=ms.reduce((s,x)=>s+[...x.m.fix,...x.m.irr].filter(i=>i.p).length,0),all=ms.reduce((s,x)=>s+x.m.fix.length+x.m.irr.length,0);
   const slots=Array.from({length:12},(_,i)=>{const k=y+'-'+String(i+1).padStart(2,'0');return ms.find(x=>x.k===k)||{k,inc:0,fix:0,irr:0,none:true}});
   return `${years.length>1?`<div class="yr">${years.slice().reverse().map(v=>`<button class="chip${v===y?' on':''}" data-y="${v}">${v}</button>`).join('')}</div><p class="hint" style="margin:-2px 4px 8px">Przesuń palcem w lewo lub w prawo, aby zmienić rok.</p>`:''}
@@ -388,7 +390,9 @@ function vStat(){
   <div class="t w"><small>Miesiące roku ${y}</small>
    <div class="chart">${slots.map(x=>`<div class="col"><div class="stk">${x.none?'':[['--c1',x.fix],['--c2',x.irr]].map(([c,v])=>`<span style="height:${v/mx*100}%;background:var(${c})"></span>`).join('')+`<em style="bottom:calc(${x.inc/mx*100}% - 1px)"></em>`}</div><small>${MN[+x.k.slice(5)-1].slice(0,3)}</small></div>`).join('')}</div>
    <div class="sub" style="margin-top:8px"><span>Kreska to dochód, słupek to wydatki.</span></div></div>
-  <div class="t w"><small>Największe wydatki w roku</small><div class="gl">${top.map(([nm,v])=>`<div><span>${esc(nm)}</span><span>${zl(v)}</span><div class="trk"><i style="width:${v/tmx*100}%;background:var(--c1)"></i></div></div>`).join('')}</div></div>
+  <div class="t w"><small>Największe wydatki w roku</small>
+   <div class="yr" style="margin:8px 0 2px"><button class="chip${mode==='tag'?' on':''}" data-top="tag">Według tagów</button><button class="chip${mode==='name'?' on':''}" data-top="name">Według nazw</button></div>
+   ${mode==='tag'&&!S.tags.length?'<span class="rs">Nie masz jeszcze tagów – dodaj je w Ustawieniach → Tagi.</span>':''}<div class="gl">${top.map(([nm,v])=>`<div><span>${esc(nm)}</span><span>${zl(v)}</span><div class="trk"><i style="width:${v/tmx*100}%;background:var(--c1)"></i></div></div>`).join('')}</div></div>
   </div>
   <div class="lbl">Miesiące roku</div><div class="grp">${ms.map(x=>`<button class="sr" data-go="m:${esc(x.k)}"><span class="sn">${esc(MN[+x.k.slice(5)-1])}</span><span class="sv">${zl(x.inc)} → <span class="${x.bal<0?'neg':'pos'}">${zl(x.bal)}</span></span><span class="chev">›</span></button>`).join('')}</div>
   <p class="hint" style="margin:8px 8px 0">Opłacone pozycje w roku: ${paid} z ${all}.</p>`;
@@ -397,9 +401,24 @@ function vHello(){
   return `<div class="tiles"><div class="t w"><small>Witaj</small><b>Zacznij budżet</b><div class="sub"><span>Masz już plik z danymi? Otwórz go, a wszystkie miesiące i cele pojawią się w aplikacji.</span></div>
   <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn" id="s-open" style="flex:1">Otwórz plik JSON</button><button class="btn sec" id="s-newm" style="flex:1">Nowy miesiąc</button></div></div></div>`;
 }
+function tagCount(g){return S.months.reduce((s,m)=>s+[...m.inc,...m.fix,...m.irr].filter(x=>(x.t||[]).includes(g)).length,0)}
+function editTag(i){
+  const isNew=i==null,old=isNew?'':S.tags[i];
+  modal(`<form id="fm"><div class="mhd">${isNew?'Nowy tag':'Edytuj tag'}</div><div class="mbd"><div class="fr"><label for="fn">Nazwa</label><input class="en" id="fn" value="${esc(old)}" maxlength="30" required placeholder="np. Dom, Auto, Dzieci"></div>
+  ${isNew?'':`<p class="hint">Tag jest przypisany do ${tagCount(old)} pozycji. Zmiana nazwy zmieni go wszędzie, usunięcie zdejmie go z pozycji.</p>`}</div>${foot(!isNew)}</form>`,el=>{
+    el.querySelector('#fx').onclick=close;
+    el.querySelector('#fdel')?.addEventListener('click',()=>{remember();S.tags.splice(i,1);S.months.forEach(m=>[...m.inc,...m.fix,...m.irr].forEach(x=>{if(x.t)x.t=x.t.filter(g=>g!==old)}));close();commit('Usunięto tag „'+old+'”',true)});
+    el.querySelector('#fm').onsubmit=e=>{e.preventDefault();const n=el.querySelector('#fn').value.trim();if(!n)return;
+      if(S.tags.some((g,j)=>g.toLowerCase()===n.toLowerCase()&&j!==i)){toast('Taki tag już istnieje');return}
+      if(isNew)S.tags.push(n);else{S.tags[i]=n;S.months.forEach(m=>[...m.inc,...m.fix,...m.irr].forEach(x=>{if(x.t)x.t=x.t.map(g=>g===old?n:g)}))}
+      close();commit(isNew?'Dodano tag „'+n+'”':'Zapisano')};
+  });
+}
 function vSet(){
   const m=M(),th=THEMES.find(t=>t[0]===(S.settings.theme||''))?.[1]||'Domyślny';
   return `<div class="lbl">Wygląd</div><div class="grp"><button class="sr" id="s-theme">${svg('theme')}<span class="sn">Motyw</span><span class="sv">${esc(th)}</span><span class="chev">›</span></button></div>
+  <div class="lbl">Tagi</div><div class="grp">${S.tags.map((g,i)=>`<button class="sr" data-tag="${i}">${svg('tag')}<span class="sn">${esc(g)}</span><span class="sv">${tagCount(g)} poz.</span><span class="chev">›</span></button>`).join('')}<button class="sr" id="s-tag">${svg('add')}<span class="sn" style="color:var(--accent-hover)">Nowy tag</span></button></div>
+  <p class="hint" style="margin:8px 8px 0">Tagi przypisujesz w oknie edycji pozycji. W Podsumowaniu wydatki można pogrupować według tagów.</p>
   <div class="lbl">Pamięć przeglądarki</div><div class="grp">
    <div class="sr">${svg('db')}<span class="sn">Zapis automatyczny</span><span class="sv ${storageInfo().bad?'neg':'pos'}">${esc(storageInfo().t)}</span></div>
    <div class="sr">${svg('shield')}<span class="sn">Ochrona przed usunięciem</span><span class="sv">${persisted===true?'włączona':persisted===false?'wyłączona':'—'}</span></div></div>
@@ -470,13 +489,16 @@ function editItem(sec,i){
   <div class="fr"><label for="fs">Sekcja</label><select class="en" id="fs" ${isNew?'':'disabled'}>${SECS.map(([k,t])=>`<option value="${k}"${k===sec?' selected':''}>${t}</option>`).join('')}</select></div>
   <div class="fr"><label for="fn">Nazwa</label><input class="en" id="fn" value="${esc(x.n)}" required></div>
   <div class="fr"><label for="fa">Kwota (zł)</label><input class="en" id="fa" inputmode="decimal" value="${dec(x.a)}" required></div>
+  <div class="fr" id="ftr" style="align-items:flex-start"><label style="padding-top:8px">Tagi</label>${S.tags.length?`<div style="flex:1"><div class="chips" id="ft">${S.tags.map(g=>`<button type="button" class="chip${(x.t||[]).includes(g)?' on':''}" data-tg="${esc(g)}">${esc(g)}</button>`).join('')}</div><label class="hint" style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="fall" style="width:20px;height:20px"> Ustaw te tagi we wszystkich miesiącach dla pozycji o tej nazwie</label></div>`:'<span class="hint" style="margin:8px 0 0">Brak tagów – utwórz je w Ustawieniach → Tagi.</span>'}</div>
   <div class="fr"><label for="fd">Notatka</label><input class="en" id="fd" value="${esc(x.d)}"></div></div>${foot(!isNew)}</form>`,el=>{
+    el.querySelector('#ft')?.addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)b.classList.toggle('on')});
     el.querySelector('#fx').onclick=close;
     el.querySelector('#fdel')?.addEventListener('click',()=>{remember();m[sec].splice(i,1);close();commit('Usunięto „'+x.n+'”',true)});
     el.querySelector('#fm').onsubmit=e=>{e.preventDefault();const a=num(el.querySelector('#fa').value);if(isNaN(a)){toast('Podaj poprawną kwotę');return}
       const s2=isNew?el.querySelector('#fs').value:sec;
-      const o={...x,n:el.querySelector('#fn').value.trim()||'Bez nazwy',a,d:el.querySelector('#fd').value.trim()};
-      if(isNew){m[s2].push(o);view=s2}else m[sec][i]=o;close();commit('Zapisano')};
+      const o={...x,n:el.querySelector('#fn').value.trim()||'Bez nazwy',a,d:el.querySelector('#fd').value.trim(),t:[...el.querySelectorAll('#ft .chip.on')].map(b=>b.dataset.tg)};
+      let more=0;if(el.querySelector('#fall')?.checked){const nm=o.n.toLowerCase();S.months.forEach(mm=>[...mm.inc,...mm.fix,...mm.irr].forEach(it=>{if(it!==x&&it.n.trim().toLowerCase()===nm.trim()){it.t=[...o.t];more++}}))}
+      if(isNew){m[s2].push(o);view=s2}else m[sec][i]=o;close();commit(more?'Zapisano · tagi ustawione też w '+more+' innych pozycjach':'Zapisano')};
   });
 }
 function nextKey(k){let[y,m]=k.split('-').map(Number);m++;if(m>12){m=1;y++}return y+'-'+String(m).padStart(2,'0')}
@@ -539,8 +561,8 @@ function appUpdate(){
   });
 }
 async function copyCsv(){
-  const m=M(),c=calc(m),rows=[['Sekcja','Nazwa','Kwota','Opłacone','Notatka']];
-  SECS.forEach(([s,t])=>m[s].forEach(x=>rows.push([t,x.n,dec(x.a),s==='inc'?'':x.p?'tak':'nie',x.d])));
+  const m=M(),c=calc(m),rows=[['Sekcja','Nazwa','Kwota','Opłacone','Tagi','Notatka']];
+  SECS.forEach(([s,t])=>m[s].forEach(x=>rows.push([t,x.n,dec(x.a),s==='inc'?'':x.p?'tak':'nie',(x.t||[]).join(', '),x.d])));
   rows.push([],['Bilans','',dec(c.bal)]);
   try{await navigator.clipboard.writeText(rows.map(r=>r.join('\t')).join('\n'));toast('Skopiowano – wklej do Arkuszy Google')}catch(e){toast('Nie udało się skopiować')}
 }
@@ -548,7 +570,7 @@ async function copyCsv(){
 // ---------- zdarzenia ----------
 $('#tadd').onclick=()=>editItem(view in SECL?view:'irr',null);
 $('#main').addEventListener('click',e=>{
-  const t=e.target.closest('[data-hm],[data-upay],[data-sumed],[data-pay],[data-ed],[data-add],[data-y],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-hm],[data-upay],[data-sumed],[data-pay],[data-ed],[data-add],[data-y],[data-tag],[data-top],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
   if(d.hm){const now=Date.now();if(lastTap.k==='h'+d.hm&&now-lastTap.t<400){lastTap={k:null,t:0};cur=d.hm;view='sum';render();$('#main').scrollTop=0;return}
     lastTap={k:'h'+d.hm,t:now};t.classList.add('tap1');setTimeout(()=>t.classList.remove('tap1'),400);return}
   if(t.id==='a-edit'){unlockK=unlockK===cur?null:cur;render();toast(unlockK?'Edycja włączona dla '+ml(cur):'Edycja zakończona');return}
@@ -562,9 +584,11 @@ $('#main').addEventListener('click',e=>{
     lastTap={k:d.ed,t:now};t.classList.add('tap1');setTimeout(()=>t.classList.remove('tap1'),400);return}
   if(d.add)return editItem(d.add,null);
   if(d.y){statY=d.y;render();return}
+  if(d.tag!=null)return editTag(+d.tag);
+  if(d.top){topMode=d.top;render();return}
   if(d.avg){avgN=+d.avg;render();return}
   if(d.go){if(d.go.startsWith('m:')){cur=d.go.slice(2);view='sum'}else view=d.go.slice(2);render();$('#main').scrollTop=0;return}
-  ({'s-theme':pickTheme,'s-upd':appUpdate,'s-save':saveFile,'s-open':openFile,'s-newm':newMonth,'s-ren':renameMonth,'s-csv':copyCsv,
+  ({'s-theme':pickTheme,'s-tag':()=>editTag(null),'s-upd':appUpdate,'s-save':saveFile,'s-open':openFile,'s-newm':newMonth,'s-ren':renameMonth,'s-csv':copyCsv,
     's-del':()=>{remember();const k=cur,wasCur=isCurrent();S.months=S.months.filter(m=>m.k!==k);cur=S.months[0]?.k;unlockK=null;view='sum';commit('Usunięto '+ml(k)+(wasCur&&cur?' · aktualny: '+ml(cur):''),true)}})[t.id]?.();
 });
 
