@@ -111,6 +111,9 @@ details.more[open] summary{margin-bottom:6px}
 .r.paid.au .am i{color:var(--text-muted)}
 .hdel{width:38px;height:38px;flex:none;border-radius:10px;border:1px solid var(--border);background:var(--bg-medium);color:var(--danger);display:grid;place-items:center;cursor:pointer;padding:0}
 .hdel svg{width:18px;height:18px}
+.r{-webkit-touch-callout:none}
+.r.dragging{position:relative;z-index:5;background:var(--bg-medium);border-color:var(--accent);box-shadow:0 10px 26px rgba(0,0,0,.45);transform:scale(1.02)}
+.rows.sorting .r:not(.dragging){transition:transform .12s}
 .ck.lk{opacity:.55;cursor:default}
 .arch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg-entry);border:1px solid var(--c2);border-radius:12px;padding:8px 10px;margin-bottom:8px}
 .arch.un{border-color:var(--accent)}
@@ -198,7 +201,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='4.1';
+const APP_VERSION='4.2';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -373,7 +376,7 @@ function row(x,sec,i){
 function vSec(m,sec){
   const list=m[sec];
   return `<div class="th"><span>Nazwa (${list.length})</span><span>Kwota</span></div><div class="rows">${list.map((x,i)=>row(x,sec,i)).join('')||'<div class="empty">Brak pozycji w tej sekcji.</div>'}</div>
-  ${locked()?'':'<p class="hint" style="text-align:center;margin:6px 0 0">Dotknij dwa razy pozycję, aby ją edytować.</p>'}<div class="sumr"><span>Suma</span><span>${zl(sum(list))}</span></div>${locked()?'':`<button class="add" data-add="${sec}">+ Dodaj pozycję</button>`}`;
+  ${locked()?'':'<p class="hint" style="text-align:center;margin:6px 0 0">Dotknij dwa razy, aby edytować · przytrzymaj i przesuń, aby zmienić kolejność.</p>'}<div class="sumr"><span>Suma</span><span>${zl(sum(list))}</span></div>${locked()?'':`<button class="add" data-add="${sec}">+ Dodaj pozycję</button>`}`;
 }
 function mCard(x){return `<div class="r${x.k===cur?' cur':''}" data-hm="${esc(x.k)}"><div class="rt"><span class="rn">${esc(ml(x.k))}${x.k===S.months[0]?.k?' <span class="tag">aktualny</span>':''}${x.k===cur&&x.k!==S.months[0]?.k?' <span class="tag">otwarty</span>':''}</span><span class="rs">Dochody ${zl(x.inc)} · wydatki ${zl(x.exp)}</span></div><div class="am"><b class="${x.bal<0?'neg':'pos'}">${zl(x.bal)}</b><i>bilans</i></div><button class="hdel" data-hdel="${esc(x.k)}" aria-label="Usuń ${esc(ml(x.k))}">${svg('trash')}</button></div>`}
 function vHist(){
@@ -548,7 +551,7 @@ function go(dir){
 $('#tabs').onclick=e=>{const b=e.target.closest('[data-tab]');if(!b)return;const i=PAGES.findIndex(p=>p[0]===view),j=PAGES.findIndex(p=>p[0]===b.dataset.tab);if(j!==i)go(j-i)};
 {let sx=0,sy=0,st=0,ok=false;
  $('#main').addEventListener('touchstart',e=>{if(e.touches.length!==1){ok=false;return}sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();ok=true},{passive:true});
- $('#main').addEventListener('touchend',e=>{if(!ok)return;ok=false;const t0=e.changedTouches[0],dx=t0.clientX-sx,dy=t0.clientY-sy;
+ $('#main').addEventListener('touchend',e=>{if(!ok||drag.on||drag.just)return;ok=false;const t0=e.changedTouches[0],dx=t0.clientX-sx,dy=t0.clientY-sy;
    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.6&&Date.now()-st<700){if(view==='year')goYear(dx<0?1:-1);else go(dx<0?1:-1)}},{passive:true});}
 document.addEventListener('keydown',e=>{if($('#ov').classList.contains('on')||$('#drw').classList.contains('open'))return;const f=view==='year'?goYear:go;if(e.key==='ArrowRight')f(1);if(e.key==='ArrowLeft')f(-1)});
 function goYear(dir){
@@ -556,6 +559,44 @@ function goYear(dir){
   const curY=ys.includes(statY)?statY:(cur?cur.slice(0,4):ys[ys.length-1]),j=ys.indexOf(curY)+dir;if(j<0||j>=ys.length)return;
   statY=ys[j];render();const mm=$('#main');mm.scrollTop=0;mm.classList.remove('inL','inR');void mm.offsetWidth;mm.classList.add(dir>0?'inL':'inR');clearTimeout(mm._t);mm._t=setTimeout(()=>mm.classList.remove('inL','inR'),260);
 }
+const drag={on:false,just:false,el:null,timer:0,sy:0,sx:0,lastY:0,raf:0};
+function dragEnd(){
+  clearTimeout(drag.timer);cancelAnimationFrame(drag.raf);
+  if(!drag.on){drag.el=null;return}
+  const box=drag.el.parentElement,order=[...box.querySelectorAll('[data-ed]')].map(r=>+r.dataset.ed);
+  drag.el.classList.remove('dragging');box.classList.remove('sorting');drag.on=false;drag.el=null;drag.just=true;setTimeout(()=>drag.just=false,350);
+  const m=M(),arr=m&&m[view];if(!arr)return;
+  if(order.some((v,i)=>v!==i)){remember();m[view]=order.map(i=>arr[i]);commit('Zmieniono kolejność',true)}else render();
+}
+function dragMove(y){
+  drag.lastY=y;const el=drag.el,box=el.parentElement;
+  const rows=[...box.querySelectorAll('[data-ed]')].filter(r=>r!==el);
+  let before=null;for(const r of rows){const b=r.getBoundingClientRect();if(y<b.top+b.height/2){before=r;break}}
+  if(before!==el.nextElementSibling&&!(before===null&&el===box.lastElementChild)){if(before)box.insertBefore(el,before);else box.appendChild(el)}
+}
+function autoScroll(){
+  if(!drag.on)return;const mm=$('#main'),b=mm.getBoundingClientRect(),y=drag.lastY;
+  const v=y<b.top+60?-(b.top+60-y)/6:y>b.bottom-60?(y-(b.bottom-60))/6:0;
+  if(v){mm.scrollTop+=v;dragMove(y)}drag.raf=requestAnimationFrame(autoScroll);
+}
+$('#main').addEventListener('touchstart',e=>{
+  const r=e.target.closest('.rows [data-ed]');if(!r||e.touches.length!==1||locked()||!(view in SECL))return;
+  if(e.target.closest('[data-pay]'))return;
+  drag.el=r;drag.sx=e.touches[0].clientX;drag.sy=e.touches[0].clientY;clearTimeout(drag.timer);
+  drag.timer=setTimeout(()=>{if(!drag.el)return;drag.on=true;drag.el.classList.add('dragging');drag.el.parentElement.classList.add('sorting');lastTap={k:null,t:0};
+    try{navigator.vibrate&&navigator.vibrate(12)}catch(_){}drag.lastY=drag.sy;autoScroll()},350);
+},{passive:true});
+$('#main').addEventListener('touchmove',e=>{
+  if(drag.on){e.preventDefault();dragMove(e.touches[0].clientY);return}
+  if(drag.el){const t0=e.touches[0];if(Math.abs(t0.clientX-drag.sx)>8||Math.abs(t0.clientY-drag.sy)>8){clearTimeout(drag.timer);drag.el=null}}
+},{passive:false});
+$('#main').addEventListener('touchend',dragEnd);$('#main').addEventListener('touchcancel',dragEnd);
+// myszka (komputer): przytrzymaj przycisk i przeciągnij
+$('#main').addEventListener('mousedown',e=>{const r=e.target.closest('.rows [data-ed]');if(!r||e.button!==0||locked()||!(view in SECL)||e.target.closest('[data-pay]'))return;
+  drag.el=r;drag.sy=e.clientY;drag.sx=e.clientX;clearTimeout(drag.timer);
+  drag.timer=setTimeout(()=>{if(!drag.el)return;drag.on=true;drag.el.classList.add('dragging');drag.el.parentElement.classList.add('sorting');lastTap={k:null,t:0};drag.lastY=drag.sy;autoScroll()},350)});
+addEventListener('mousemove',e=>{if(drag.on){e.preventDefault();dragMove(e.clientY)}else if(drag.el&&(Math.abs(e.clientY-drag.sy)>6||Math.abs(e.clientX-drag.sx)>6)){clearTimeout(drag.timer);drag.el=null}});
+addEventListener('mouseup',dragEnd);
 function render(){
   applySkin();
   if(!M()&&monthView())view='hello';
@@ -686,6 +727,7 @@ async function copyCsv(){
 // ---------- zdarzenia ----------
 $('#tadd').onclick=()=>editItem(view in SECL?view:'irr',null);
 $('#main').addEventListener('click',e=>{
+  if(drag.just)return;
   const t=e.target.closest('[data-hdel],[data-hm],[data-upay],[data-sumed],[data-pay],[data-ed],[data-add],[data-y],[data-det],[data-tag],[data-top],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
   if(d.hdel){lastTap={k:null,t:0};return delMonth(d.hdel)}
   if(d.hm){const now=Date.now();if(lastTap.k==='h'+d.hm&&now-lastTap.t<400){lastTap={k:null,t:0};cur=d.hm;view='sum';render();$('#main').scrollTop=0;return}
