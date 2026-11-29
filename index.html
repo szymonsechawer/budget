@@ -192,7 +192,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='2.8';
+const APP_VERSION='2.9';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -390,6 +390,24 @@ function vDet(){
    ${detSel.type==='tag'?`<div class="lbl">Pozycje z tym tagiem</div><div class="grp">${lst.map(([n,v])=>`<div class="sr"><span class="sn">${esc(n)}</span><span class="sv">${zl(v)}</span></div>`).join('')||'<div class="sr"><span class="sn">Brak pozycji</span></div>'}</div>`:
    `<div class="lbl">Miesiąc po miesiącu</div><div class="grp">${per.filter(p=>p.v>0).reverse().map(p=>`<div class="sr"><span class="sn">${esc(MN[+p.k.slice(5)-1])}</span><span class="sv">${zl(p.v)}</span></div>`).join('')}</div>`}`;
 }
+function pieTiles(mlist,label){
+  const ms=mlist.map(m=>({m,...calc(m)}));const inc=r2(ms.reduce((s,x)=>s+x.inc,0)),fix=r2(ms.reduce((s,x)=>s+x.fix,0)),irr=r2(ms.reduce((s,x)=>s+x.irr,0)),exp=r2(fix+irr),y=label;
+  const pt=S.tags.includes(pieTag)||pieTag==='Bez tagu'?pieTag:'';
+  const inTag=it=>pt==='Bez tagu'?!(it.t&&it.t.length):(it.t||[]).includes(pt);
+  const pb={};ms.forEach(x=>itemsOf(x.m).forEach(it=>{if(pt&&!inTag(it))return;const keys=pt||!S.tags.length?[it.n.trim()]:((it.t&&it.t.length)?[it.t[0]]:['Bez tagu']);keys.forEach(k=>{pb[k]=r2((pb[k]||0)+(+it.a||0))})}));
+  const pieTot=r2(Object.values(pb).reduce((s,v)=>s+v,0)),pieMode=pt||!S.tags.length?'name':'tag';
+  let pie=Object.entries(pb).sort((a,b)=>b[1]-a[1]);if(pie.length>8){const rest=pie.slice(7).reduce((s,p)=>s+p[1],0);pie=[...pie.slice(0,7),['Pozostałe',r2(rest)]]}
+  const sb={};ms.forEach(x=>x.m.inc.forEach(it=>{const k=it.n.trim();sb[k]=r2((sb[k]||0)+(+it.a||0))}));const src=Object.entries(sb).sort((a,b)=>b[1]-a[1]);
+  return `  <div class="t w"><small>Na co idą pieniądze</small>
+   ${S.tags.length?`<button class="dd" id="pie-tag">${svg('tag')}<span>${esc(pt||'Wszystkie tagi')}</span><svg class="i dch" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>`:''}
+   <div class="dn">${donut(pie.map(p=>p[1]),PAL,170,pt?pt.toUpperCase().slice(0,14):'WYDATKI',zlr(pieTot))}</div>
+   <div class="lg">${pie.map(([n,v],i)=>`<div data-det="${pieMode}|${esc(n)}"><i style="background:${PAL[i%PAL.length]}"></i><span>${esc(n)}</span><b>${pieTot?Math.round(v/pieTot*100):0}% · ${zl(v)}</b></div>`).join('')||'<span class="rs">Brak wydatków z tym tagiem.</span>'}</div>
+   ${S.tags.length?'':'<p class="hint">Dodaj tagi w Ustawieniach, a wykres pogrupuje wydatki według nich.</p>'}</div>
+  <div class="two"><div class="t"><small>Stałe i nieregularne</small><div class="dn">${donut([fix,irr],['#3b8fd9','#e0a43c'],128,'STAŁE',(exp?Math.round(fix/exp*100):0)+'%')}</div>
+   <div class="lg"><div><i style="background:#3b8fd9"></i><span>Stałe</span><b>${zlr(fix)}</b></div><div><i style="background:#e0a43c"></i><span>Nieregularne</span><b>${zlr(irr)}</b></div></div></div>
+   <div class="t"><small>Skąd są dochody</small><div class="dn">${donut(src.map(s=>s[1]),PAL,128,'DOCHODY',y)}</div>
+   <div class="lg">${src.map(([n,v],i)=>`<div><i style="background:${PAL[i%PAL.length]}"></i><span>${esc(n)}</span><b>${inc?Math.round(v/inc*100):0}%</b></div>`).join('')}</div></div></div>`;
+}
 function vCharts(){
   const ms=[...S.months].slice(0,avgN).reverse().map(m=>({k:m.k,...calc(m)})),mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.exp)));
   const avg=k=>ms.length?r2(ms.reduce((s,x)=>s+x[k],0)/ms.length):0;
@@ -405,6 +423,7 @@ function vCharts(){
   <div class="tiles"><div class="t w"><small>Bilans miesiąc po miesiącu · zł</small>${line}<div class="sub"><span>Średnio zostaje ${zl(avg('bal'))} miesięcznie.</span></div></div><div class="t w"><small>Ostatnie ${ms.length} ${ms.length===1?'miesiąc':ms.length<5?'miesiące':'miesięcy'} · wydatki na tle dochodu</small>
   <div class="chart">${ms.map(x=>`<div class="col"><div class="stk">${[['--c1',x.fix],['--c2',x.irr]].map(([c,v])=>`<span style="height:${v/mx*100}%;background:var(${c})"></span>`).join('')}<em style="bottom:calc(${x.inc/mx*100}% - 1px)"></em></div><small>${esc(msh(x.k).slice(0,3))}</small></div>`).join('')}</div>
   <div class="sub" style="margin-top:8px"><span><i class="sd" style="background:var(--c1)"></i>Stałe <i class="sd" style="background:var(--c2);margin-left:8px"></i>Nieregularne <i class="sd" style="background:var(--text-light);margin-left:8px;height:3px"></i>Dochód</span></div></div>
+  ${pieTiles(S.months.slice(0,avgN),ms.length+' mies.')}
   <div class="t"><small>Średni dochód · ${ms.length} mies.</small><b class="pos" style="font-size:20px">${zl(avg('inc'))}</b></div><div class="t"><small>Średni bilans</small><b style="font-size:20px">${zl(avg('bal'))}</b></div>
   <div class="t"><small>Średnio stałe</small><b class="c1" style="font-size:20px">${zl(avg('fix'))}</b></div><div class="t"><small>Średnio nieregularne</small><b class="c2" style="font-size:20px">${zl(avg('irr'))}</b></div></div>`;
 }
@@ -421,12 +440,7 @@ function vStat(){
   const rate=x=>x.inc?(x.inc-x.exp)/x.inc*100:0,last=ms.reduce((a,x)=>!a||x.k>a.k?x:a,null),lastRate=rate(last),avgRate=n?ms.reduce((s,x)=>s+rate(x),0)/n:0;
   const dear=ms.reduce((a,x)=>!a||x.exp>a.exp?x:a,null),rich=ms.reduce((a,x)=>!a||x.inc>a.inc?x:a,null);
   let big=null;ms.forEach(x=>itemsOf(x.m).forEach(it=>{if(!big||it.a>big.a)big={a:+it.a||0,n:it.n,k:x.k}}));
-  const pt=S.tags.includes(pieTag)||pieTag==='Bez tagu'?pieTag:'';
-  const inTag=it=>pt==='Bez tagu'?!(it.t&&it.t.length):(it.t||[]).includes(pt);
-  const pb={};ms.forEach(x=>itemsOf(x.m).forEach(it=>{if(pt&&!inTag(it))return;const keys=pt||!S.tags.length?[it.n.trim()]:((it.t&&it.t.length)?[it.t[0]]:['Bez tagu']);keys.forEach(k=>{pb[k]=r2((pb[k]||0)+(+it.a||0))})}));
-  const pieTot=r2(Object.values(pb).reduce((s,v)=>s+v,0)),pieMode=pt||!S.tags.length?'name':'tag';
-  let pie=Object.entries(pb).sort((a,b)=>b[1]-a[1]);if(pie.length>8){const rest=pie.slice(7).reduce((s,p)=>s+p[1],0);pie=[...pie.slice(0,7),['Pozostałe',r2(rest)]]}
-  const sb={};ms.forEach(x=>x.m.inc.forEach(it=>{const k=it.n.trim();sb[k]=r2((sb[k]||0)+(+it.a||0))}));const src=Object.entries(sb).sort((a,b)=>b[1]-a[1]);
+
   const by={};ms.forEach(x=>[...x.m.fix,...x.m.irr].forEach(it=>{const keys=mode==='tag'?((it.t&&it.t.length)?it.t:['Bez tagu']):[it.n.trim()];keys.forEach(key=>{by[key]=r2((by[key]||0)+(+it.a||0))})}));
   const top=Object.entries(by).sort((a,b)=>b[1]-a[1]),tmx=top[0]?.[1]||1;
   const paid=ms.reduce((s,x)=>s+[...x.m.fix,...x.m.irr].filter(i=>i.p).length,0),all=ms.reduce((s,x)=>s+x.m.fix.length+x.m.irr.length,0);
@@ -444,15 +458,7 @@ function vStat(){
   <div class="t"><small>Najdroższy miesiąc</small><b class="c2" style="font-size:18px">${esc(MN[+dear.k.slice(5)-1])}</b><div class="sub"><span>${zl(dear.exp)}</span></div></div>
   <div class="t"><small>Najwyższy dochód</small><b class="pos" style="font-size:18px">${esc(MN[+rich.k.slice(5)-1])}</b><div class="sub"><span>${zl(rich.inc)}</span></div></div>
   ${big?`<div class="t w"><small>Największa pozycja w roku</small><b>${zl(big.a)}</b><div class="sub"><span>${esc(big.n)} · ${esc(MN[+big.k.slice(5)-1])}</span></div></div>`:''}
-  <div class="t w"><small>Na co idą pieniądze</small>
-   ${S.tags.length?`<button class="dd" id="pie-tag">${svg('tag')}<span>${esc(pt||'Wszystkie tagi')}</span><svg class="i dch" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>`:''}
-   <div class="dn">${donut(pie.map(p=>p[1]),PAL,170,pt?pt.toUpperCase().slice(0,14):'WYDATKI',zlr(pieTot))}</div>
-   <div class="lg">${pie.map(([n,v],i)=>`<div data-det="${pieMode}|${esc(n)}"><i style="background:${PAL[i%PAL.length]}"></i><span>${esc(n)}</span><b>${pieTot?Math.round(v/pieTot*100):0}% · ${zl(v)}</b></div>`).join('')||'<span class="rs">Brak wydatków z tym tagiem.</span>'}</div>
-   ${S.tags.length?'':'<p class="hint">Dodaj tagi w Ustawieniach, a wykres pogrupuje wydatki według nich.</p>'}</div>
-  <div class="two"><div class="t"><small>Stałe i nieregularne</small><div class="dn">${donut([fix,irr],['#3b8fd9','#e0a43c'],128,'STAŁE',(exp?Math.round(fix/exp*100):0)+'%')}</div>
-   <div class="lg"><div><i style="background:#3b8fd9"></i><span>Stałe</span><b>${zlr(fix)}</b></div><div><i style="background:#e0a43c"></i><span>Nieregularne</span><b>${zlr(irr)}</b></div></div></div>
-   <div class="t"><small>Skąd są dochody</small><div class="dn">${donut(src.map(s=>s[1]),PAL,128,'DOCHODY',y)}</div>
-   <div class="lg">${src.map(([n,v],i)=>`<div><i style="background:${PAL[i%PAL.length]}"></i><span>${esc(n)}</span><b>${inc?Math.round(v/inc*100):0}%</b></div>`).join('')}</div></div></div>
+  ${pieTiles(ms.map(x=>x.m),y)}
   <div class="t w"><small>Miesiące roku ${y}</small>
    <div class="chart">${slots.map(x=>`<div class="col"><div class="stk">${x.none?'':[['--c1',x.fix],['--c2',x.irr]].map(([c,v])=>`<span style="height:${v/mx*100}%;background:var(${c})"></span>`).join('')+`<em style="bottom:calc(${x.inc/mx*100}% - 1px)"></em>`}</div><small>${MN[+x.k.slice(5)-1].slice(0,3)}</small></div>`).join('')}</div>
    <div class="sub" style="margin-top:8px"><span>Kreska to dochód, słupek to wydatki.</span></div></div>
@@ -502,7 +508,7 @@ function vSet(){
 }
 function renderBot(){
   const b=$('#bot');
-  if(view==='det'){b.style.display='';b.innerHTML='<button class="bb" id="b-back">‹ Podsumowanie</button>';$('#b-back').onclick=()=>{view='year';render()};return}
+  if(view==='det'){b.style.display='';b.innerHTML=`<button class="bb" id="b-back">‹ ${detSel&&detSel.from==='stat'?'Statystyki':'Podsumowanie'}</button>`;$('#b-back').onclick=()=>{view=detSel&&detSel.from==='stat'?'stat':'year';render()};return}
   if(!monthView()||!M()||isCurrent()||view==='hello'){b.innerHTML='';b.style.display='none';return}
   const un=unlockK===cur;b.style.display='';
   b.innerHTML=`<button class="bb" id="b-hist">‹ Historia</button><button class="bb" id="b-edit" style="${un?'background:var(--accent);border-color:var(--accent);color:var(--on-accent)':''}">${un?'✓ Zakończ edycję':svg('edit')+' Edytuj'}</button>`;
@@ -662,7 +668,7 @@ $('#main').addEventListener('click',e=>{
   if(d.tag!=null)return editTag(+d.tag);
   if(d.top){topMode=d.top;render();return}
   if(d.det){const p=d.det.indexOf('|');if(d.det.slice(p+1)==='Pozostałe')return;const years=[...new Set(S.months.map(m=>m.k.slice(0,4)))].sort().reverse();
-    detSel={type:d.det.slice(0,p),v:d.det.slice(p+1),y:years.includes(statY)?statY:(cur?cur.slice(0,4):years[0])};view='det';render();$('#main').scrollTop=0;return}
+    detSel={from:view==='stat'?'stat':'year',type:d.det.slice(0,p),v:d.det.slice(p+1),y:years.includes(statY)?statY:(cur?cur.slice(0,4):years[0])};view='det';render();$('#main').scrollTop=0;return}
   if(d.avg){avgN=+d.avg;render();return}
   if(d.go){if(d.go.startsWith('m:')){cur=d.go.slice(2);view='sum'}else view=d.go.slice(2);render();$('#main').scrollTop=0;return}
   ({'s-theme':pickTheme,'pie-tag':pickPieTag,'s-tag':()=>editTag(null),'s-upd':appUpdate,'s-save':saveFile,'s-open':openFile,'s-newm':newMonth,'s-ren':renameMonth,'s-csv':copyCsv,
