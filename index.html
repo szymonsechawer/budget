@@ -181,7 +181,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='2.0';
+const APP_VERSION='2.1';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -331,10 +331,7 @@ function vSum(m){
   <div class="t"><small>Wydatki</small><b>${zl(c.exp)}</b><div class="sub"><span>${c.inc?Math.round(c.exp/c.inc*100):0}% dochodu</span></div></div>
   <div class="t"><small>Do zapłaty</small><b class="${due.length?'c2':'pos'}">${zl(sum(c.unp))}</b><div class="trk"><i style="width:${pp}%;background:var(--ok)"></i></div><div class="sub" style="margin-top:5px"><span>opłacono ${pp}%</span></div></div>
   <div class="t"><small>Wolne</small><b class="${left<0?'neg':'pos'}">${zl(left)}</b><div class="sub"><span>dochody minus opłacone</span></div></div>
-  </div>
-  <div class="lbl">${due.length?'Do zapłaty ('+due.length+')':'Wszystko opłacone ✓'}</div>
-  <div class="rows">${due.map(({s,i,x})=>`<div class="r" data-sumed="${s}:${i}">${locked()?'<span class="ck lk" aria-hidden="true"></span>':`<button class="ck" data-upay="${s}:${i}" aria-label="Odhacz jako opłacone"></button>`}<div class="rt"><span class="rn">${esc(x.n)}</span><span class="rs">${s==='fix'?'Stałe':'Nieregularne'}${x.d?' · '+esc(x.d):''}</span></div><div class="am"><b>${zl(x.a)}</b><i>do zapłaty</i></div></div>`).join('')}</div>
-  ${due.length&&!locked()?'<p class="hint" style="text-align:center;margin:6px 0 0">Odhacz kwadracik, gdy zapłacisz.</p>':''}`;
+  </div>`;
 }
 function row(x,sec,i){
   const meta=[x.d].filter(Boolean).map(esc).join(' · ');
@@ -344,14 +341,14 @@ function row(x,sec,i){
 function vSec(m,sec){
   const list=m[sec];
   return `<div class="th"><span>Nazwa (${list.length})</span><span>Kwota</span></div><div class="rows">${list.map((x,i)=>row(x,sec,i)).join('')||'<div class="empty">Brak pozycji w tej sekcji.</div>'}</div>
-  ${locked()?'':'<p class="hint" style="text-align:center;margin:6px 0 0">Dotknij dwa razy pozycję, aby ją edytować.</p>'}<div class="sumr"><span>Suma</span><span>${zl(sum(list))}</span></div><button class="add" data-add="${sec}">+ Dodaj pozycję</button>`;
+  ${locked()?'':'<p class="hint" style="text-align:center;margin:6px 0 0">Dotknij dwa razy pozycję, aby ją edytować.</p>'}<div class="sumr"><span>Suma</span><span>${zl(sum(list))}</span></div>${locked()?'':`<button class="add" data-add="${sec}">+ Dodaj pozycję</button>`}`;
 }
-function mCard(x){return `<div class="r${x.k===cur?' cur':''}" data-go="m:${esc(x.k)}"><div class="rt"><span class="rn">${esc(ml(x.k))}${x.k===S.months[0]?.k?' <span class="tag">aktualny</span>':''}${x.k===cur&&x.k!==S.months[0]?.k?' <span class="tag">otwarty</span>':''}</span><span class="rs">Dochody ${zl(x.inc)} · wydatki ${zl(x.exp)}</span></div><div class="am"><b class="${x.bal<0?'neg':'pos'}">${zl(x.bal)}</b><i>bilans</i></div></div>`}
+function mCard(x){return `<div class="r${x.k===cur?' cur':''}" data-hm="${esc(x.k)}"><div class="rt"><span class="rn">${esc(ml(x.k))}${x.k===S.months[0]?.k?' <span class="tag">aktualny</span>':''}${x.k===cur&&x.k!==S.months[0]?.k?' <span class="tag">otwarty</span>':''}</span><span class="rs">Dochody ${zl(x.inc)} · wydatki ${zl(x.exp)}</span></div><div class="am"><b class="${x.bal<0?'neg':'pos'}">${zl(x.bal)}</b><i>bilans</i></div></div>`}
 function vHist(){
   const ms=[...S.months].reverse().map(m=>({k:m.k,...calc(m)})),mx=Math.max(1,...ms.map(x=>Math.max(x.inc,x.exp)));
   const avg=k=>ms.length?r2(ms.reduce((s,x)=>s+x[k],0)/ms.length):0;
   const now=ms.find(x=>x.k===cur),rest=ms.filter(x=>x.k!==cur).reverse();
-  return `<div class="lbl">Miesiące · dotknij, aby otworzyć</div><div class="rows">${ms.slice().reverse().map(mCard).join('')}</div>
+  return `<div class="lbl">Miesiące · dotknij dwa razy, aby otworzyć</div><div class="rows">${ms.slice().reverse().map(mCard).join('')}</div>
   <button class="add" id="s-newm">+ Nowy miesiąc</button>
 `;
 }
@@ -420,13 +417,12 @@ function vSet(){
   <p class="hint" style="margin:8px 8px 0">Sprawdza, czy na serwerze jest nowsza wersja, i ją instaluje. Twoje dane zostają w telefonie.</p>`;
 }
 function renderBot(){
-  $('#bot').innerHTML='';$('#bot').style.display='none';return;
-  if(!monthView()||!M()){$('#bot').innerHTML='';$('#bot').style.display='none';return}
-  $('#bot').style.display='';
-  const i=S.months.findIndex(m=>m.k===cur),older=S.months[i+1],newer=S.months[i-1];
-  $('#bot').innerHTML=`<button class="bb" id="b-old" ${older?'':'disabled'}>‹ ${older?esc(msh(older.k)):'—'}</button><button class="bb" id="b-new">${newer?esc(msh(newer.k))+' ›':'+ Nowy miesiąc'}</button>`;
-  $('#b-old').onclick=()=>{if(older){cur=older.k;render()}};
-  $('#b-new').onclick=()=>{if(newer){cur=newer.k;render()}else newMonth()};
+  const b=$('#bot');
+  if(!monthView()||!M()||isCurrent()||view==='hello'){b.innerHTML='';b.style.display='none';return}
+  const un=unlockK===cur;b.style.display='';
+  b.innerHTML=`<button class="bb" id="b-hist">‹ Historia</button><button class="bb" id="b-edit" style="${un?'background:var(--accent);border-color:var(--accent);color:var(--on-accent)':''}">${un?'✓ Zakończ edycję':svg('edit')+' Edytuj'}</button>`;
+  $('#b-hist').onclick=()=>{unlockK=null;view='hist';render();$('#main').scrollTop=0};
+  $('#b-edit').onclick=()=>{unlockK=un?null:cur;render();toast(un?'Edycja zakończona':'Edycja włączona dla '+ml(cur))};
 }
 function renderTabs(){
   const on=monthView()&&M()&&PAGES.some(p=>p[0]===view);
@@ -455,10 +451,7 @@ function render(){
   const m=M();
   if(view==='cele')view='sum';
   $('#main').innerHTML=view==='hello'?vHello():view==='stat'?vCharts():view==='year'?vStat():view==='hist'?vHist():view==='set'?vSet():view in SECL?vSec(m,view):vSum(m);
-  if(monthView()&&M()&&!isCurrent()&&view!=='hello'){
-    const un=unlockK===cur;
-    $('#main').insertAdjacentHTML('afterbegin',`<div class="arch${un?' un':''}"><span>${un?'Edycja miesiąca z historii':'Miesiąc z historii – tylko podgląd'}</span><button class="btn sec" id="a-cur">Aktualny ›</button><button class="btn${un?' sec':''}" id="a-edit">${un?'Zakończ':svg('edit')+' Edytuj'}</button></div>`);
-  }
+  $('#tadd').style.visibility=locked()&&monthView()?'hidden':'';
   renderTabs();
   renderBot();
   if($('#drw').classList.contains('open'))buildMenu();
@@ -559,7 +552,9 @@ async function copyCsv(){
 // ---------- zdarzenia ----------
 $('#tadd').onclick=()=>editItem(view in SECL?view:'irr',null);
 $('#main').addEventListener('click',e=>{
-  const t=e.target.closest('[data-upay],[data-sumed],[data-pay],[data-ed],[data-add],[data-y],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-hm],[data-upay],[data-sumed],[data-pay],[data-ed],[data-add],[data-y],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
+  if(d.hm){const now=Date.now();if(lastTap.k==='h'+d.hm&&now-lastTap.t<400){lastTap={k:null,t:0};cur=d.hm;view='sum';render();$('#main').scrollTop=0;return}
+    lastTap={k:'h'+d.hm,t:now};t.classList.add('tap1');setTimeout(()=>t.classList.remove('tap1'),400);return}
   if(t.id==='a-edit'){unlockK=unlockK===cur?null:cur;render();toast(unlockK?'Edycja włączona dla '+ml(cur):'Edycja zakończona');return}
   if(t.id==='a-cur'){cur=S.months[0].k;unlockK=null;render();return}
   if(d.upay){const[s,i]=d.upay.split(':');const x=M()[s][+i];x.p=true;commit('Opłacono: '+x.n);return}
