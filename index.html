@@ -26,7 +26,8 @@
 html,body{margin:0;height:100%;overflow:hidden;background:var(--pg);color:var(--text-light);font:600 14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px}
-#app{display:flex;flex-direction:column;height:100dvh;max-width:720px;margin:0 auto;background:var(--bg-dark);padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#app{display:flex;flex-direction:column;height:100dvh;max-width:720px;margin:0 auto;background:var(--bg-dark);padding:calc(env(safe-area-inset-top) + 14px) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+@media(max-width:720px){html,body{background:var(--bg-dark)}}
 @media(min-width:721px){body{display:flex;align-items:center}#app{height:calc(100dvh - 32px);border-radius:14px;box-shadow:0 0 0 1px var(--border),0 20px 60px rgba(0,0,0,.5);width:100%}}
 .top{display:flex;align-items:center;gap:8px;padding:2px 0 10px;flex-shrink:0}
 .ib{width:42px;height:42px;border-radius:12px;border:1px solid var(--border);background:var(--bg-medium);color:var(--text-light);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;padding:0}
@@ -174,7 +175,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='1.8';
+const APP_VERSION='1.9';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -310,17 +311,21 @@ function title(){
 }
 function vSum(m){
   const c=calc(m),base=Math.max(c.inc,c.exp)||1,free=Math.max(c.bal,0);
-  const segs=[['--c1',c.fix,'Stałe'],['--c2',c.irr,'Nieregularne'],['--bg-medium',free,'Wolne']];
-  const paid=r2([...m.fix,...m.irr].filter(x=>x.p).reduce((s,x)=>s+(+x.a||0),0)),left=r2(c.inc-paid);
+  const segs=[['--c1',c.fix,'Stałe'],['--c2',c.irr,'Nieregularne'],['--bg-medium',free,'Nadwyżka']];
+  const paid=r2([...m.fix,...m.irr].filter(x=>x.p).reduce((s,x)=>s+(+x.a||0),0)),left=r2(c.inc-paid),pp=c.exp?Math.min(100,Math.round(paid/c.exp*100)):0;
+  const due=[];[['fix',m.fix],['irr',m.irr]].forEach(([s,l])=>l.forEach((x,i)=>{if(!x.p)due.push({s,i,x})}));due.sort((a,b)=>b.x.a-a.x.a);
   return `<div class="tiles">
   <div class="t w"><small>Bilans · ${esc(ml(m.k))}</small><b class="huge ${c.bal<0?'neg':''}">${zl(c.bal)}</b>
    <div class="bar">${segs.map(s=>`<span style="width:${s[1]/base*100}%;background:var(${s[0]})"></span>`).join('')}</div>
    <div class="sub">${segs.map(s=>`<span><i class="sd" style="background:var(${s[0]})"></i>${s[2]}: ${zl(s[1])}</span>`).join('')}</div></div>
-  <div class="t" data-go="v:inc"><small>Dochody</small><b class="pos">${zl(c.inc)}</b><div class="sub"><span>${m.inc.length} pozycje</span></div></div>
+  <div class="t" data-go="v:inc"><small>Dochody</small><b class="pos">${zl(c.inc)}</b><div class="sub"><span>${m.inc.length} ${m.inc.length===1?'pozycja':m.inc.length<5?'pozycje':'pozycji'}</span></div></div>
   <div class="t"><small>Wydatki</small><b>${zl(c.exp)}</b><div class="sub"><span>${c.inc?Math.round(c.exp/c.inc*100):0}% dochodu</span></div></div>
-  <div class="t" data-go="v:fix"><small>Do zapłaty</small><b class="${c.unp.length?'c2':'pos'}">${zl(sum(c.unp))}</b><div class="sub"><span>${c.unp.length?c.unp.length+' nieopłaconych':'wszystko opłacone'}</span></div></div>
-  <div class="t"><small>Wolne</small><b class="${left<0?'neg':'pos'}">${zl(left)}</b><div class="sub"><span>dochody minus już opłacone</span></div></div>
-  </div>`;
+  <div class="t"><small>Do zapłaty</small><b class="${due.length?'c2':'pos'}">${zl(sum(c.unp))}</b><div class="trk"><i style="width:${pp}%;background:var(--ok)"></i></div><div class="sub" style="margin-top:5px"><span>opłacono ${pp}%</span></div></div>
+  <div class="t"><small>Wolne</small><b class="${left<0?'neg':'pos'}">${zl(left)}</b><div class="sub"><span>dochody minus opłacone</span></div></div>
+  </div>
+  <div class="lbl">${due.length?'Do zapłaty ('+due.length+')':'Wszystko opłacone ✓'}</div>
+  <div class="rows">${due.map(({s,i,x})=>`<div class="r" data-sumed="${s}:${i}"><button class="ck" data-upay="${s}:${i}" aria-label="Odhacz jako opłacone"></button><div class="rt"><span class="rn">${esc(x.n)}</span><span class="rs">${s==='fix'?'Stałe':'Nieregularne'}${x.d?' · '+esc(x.d):''}</span></div><div class="am"><b>${zl(x.a)}</b><i>do zapłaty</i></div></div>`).join('')}</div>
+  ${due.length?'<p class="hint" style="text-align:center;margin:6px 0 0">Odhacz kwadracik, gdy zapłacisz.</p>':''}`;
 }
 function row(x,sec,i){
   const meta=[x.d].filter(Boolean).map(esc).join(' · ');
@@ -540,7 +545,10 @@ async function copyCsv(){
 // ---------- zdarzenia ----------
 $('#tadd').onclick=()=>editItem(view in SECL?view:'irr',null);
 $('#main').addEventListener('click',e=>{
-  const t=e.target.closest('[data-pay],[data-ed],[data-add],[data-y],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
+  const t=e.target.closest('[data-upay],[data-sumed],[data-pay],[data-ed],[data-add],[data-y],[data-avg],[data-go],button[id]');if(!t)return;const d=t.dataset;
+  if(d.upay){const[s,i]=d.upay.split(':');const x=M()[s][+i];x.p=true;commit('Opłacono: '+x.n);return}
+  if(d.sumed){const now=Date.now();if(lastTap.k==='s'+d.sumed&&now-lastTap.t<400){lastTap={k:null,t:0};const[s,i]=d.sumed.split(':');return editItem(s,+i)}
+    lastTap={k:'s'+d.sumed,t:now};t.classList.add('tap1');setTimeout(()=>t.classList.remove('tap1'),400);return}
   if(d.pay!=null){const x=M()[view][+d.pay];x.p=!x.p;commit();return}
   if(d.ed!=null){const now=Date.now();if(lastTap.k===d.ed&&now-lastTap.t<400){lastTap={k:null,t:0};return editItem(view,+d.ed)}
     lastTap={k:d.ed,t:now};t.classList.add('tap1');setTimeout(()=>t.classList.remove('tap1'),400);return}
