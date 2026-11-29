@@ -181,7 +181,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='2.1';
+const APP_VERSION='2.2';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -297,11 +297,11 @@ $('#tundo').onclick=()=>{if(undo){S=JSON.parse(undo);undo=null;$('#toast').class
 // ---------- menu boczne ----------
 function mItem(label,{icon,count,on,act,neg}={}){return `<button class="mit${on?' on':''}" data-go="${esc(act)}">${icon?svg(icon):'<span class="dot"></span>'}<span class="ml">${esc(label)}</span>${count!=null?`<span class="mc${neg?' neg':''}">${esc(count)}</span>`:''}</button>`}
 function buildMenu(){
-  const m=M();let h='<div class="ms">Lista</div>'+mItem('Dodaj pozycję',{icon:'add',act:'add'})+mItem('Nowy miesiąc',{icon:'cal',act:'newm'});
-  if(m){h+=`<div class="ms">${esc(ml(m.k))}</div>`+mItem('Podsumowanie',{icon:'sum',on:view==='sum',act:'v:sum'});
-    SECS.forEach(([k,t])=>h+=mItem(t,{count:m[k].length,on:view===k,act:'v:'+k}));
+  const m=S.months[0];let h='<div class="ms">Lista</div>'+mItem('Dodaj pozycję',{icon:'add',act:'add'})+mItem('Nowy miesiąc',{icon:'cal',act:'newm'});
+  if(m){h+=`<div class="ms">${esc(ml(m.k))}</div>`+mItem('Podsumowanie',{icon:'sum',on:view==='sum'&&isCurrent(),act:'v:sum'});
+    SECS.forEach(([k,t])=>h+=mItem(t,{count:m[k].length,on:view===k&&isCurrent(),act:'v:'+k}));
 }
-  h+='<div class="ms">Więcej</div>'+mItem('Historia',{icon:'hist',count:S.months.length,on:view==='hist',act:'v:hist'})+mItem('Statystyki',{icon:'sum',on:view==='stat',act:'v:stat'})+mItem('Podsumowanie roku',{icon:'cal',on:view==='year',act:'v:year'})+mItem('Ustawienia',{icon:'set',on:view==='set',act:'v:set'});
+  h+='<div class="ms">Więcej</div>'+mItem('Historia',{icon:'hist',count:S.months.length,on:view==='hist',act:'v:hist'})+mItem('Statystyki',{icon:'sum',on:view==='stat',act:'v:stat'})+mItem('Podsumowanie',{icon:'cal',on:view==='year',act:'v:year'})+mItem('Ustawienia',{icon:'set',on:view==='set',act:'v:set'});
   h+='<div class="ms">Baza danych</div>'+mItem('Zapisz do pliku',{icon:'save',count:dirty?'!':null,neg:true,act:'save'})+mItem('Otwórz plik',{icon:'open',act:'open'})+`<div class="mv">Ostatni zapis do pliku: ${esc(lastSaved())}</div>`;
 
   $('#mi').innerHTML=h;
@@ -310,12 +310,12 @@ const openMenu=()=>{buildMenu();$('#drw').classList.add('open')};
 const closeMenu=()=>$('#drw').classList.remove('open');
 $('#mopen').onclick=openMenu;$('#mclose').onclick=closeMenu;$('#drw .bd').onclick=closeMenu;
 $('#mi').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(!b)return;const a=b.dataset.go;closeMenu();
-  setTimeout(()=>{if(a==='save')saveFile();else if(a==='open')openFile();else if(a==='add')editItem(view in SECL?view:'irr',null);else if(a==='newm')newMonth();else if(a.startsWith('v:')){view=a.slice(2);render()}else if(a.startsWith('m:')){cur=a.slice(2);if(!monthView())view='sum';render()}},180)});
+  setTimeout(()=>{if(a==='save')saveFile();else if(a==='open')openFile();else if(a==='add'){if(S.months[0]&&!isCurrent()&&unlockK!==cur){cur=S.months[0].k;view=view in SECL?view:'sum';render()}editItem(view in SECL?view:'irr',null)}else if(a==='newm')newMonth();else if(a.startsWith('v:')){view=a.slice(2);if(['sum','inc','fix','irr'].includes(view)&&S.months[0]){cur=S.months[0].k;unlockK=null}render();$('#main').scrollTop=0}else if(a.startsWith('m:')){cur=a.slice(2);if(!monthView())view='sum';render()}},180)});
 
 // ---------- widoki ----------
 const monthView=()=>!['cele','hist','stat','year','set','hello'].includes(view);
 function title(){
-  const L={hello:'Budżet domowy',stat:'Statystyki',year:'Podsumowanie roku',sum:'Podsumowanie',cele:'Cele',hist:'Historia',set:'Ustawienia',...SECL};
+  const L={hello:'Budżet domowy',stat:'Statystyki',year:'Podsumowanie',sum:'Podsumowanie',cele:'Cele',hist:'Historia',set:'Ustawienia',...SECL};
   return monthView()&&M()?`${L[view]} · ${msh(cur)}`:L[view];
 }
 function vSum(m){
@@ -408,11 +408,7 @@ function vSet(){
    <button class="sr" id="s-save">${svg('save')}<span class="sn">Zapisz do pliku</span><span class="sv ${dirty?'neg':''}">${esc(lastSaved())}</span><span class="chev">›</span></button>
    <button class="sr" id="s-open">${svg('open')}<span class="sn">Otwórz plik</span><span class="chev">›</span></button></div>
   <p class="hint" style="margin:8px 8px 0">Plik JSON to kopia zapasowa – zapisuj go regularnie, a na innym urządzeniu wczytaj przez „Otwórz plik”.</p>
-  <div class="lbl">Bieżący miesiąc${m?' · '+esc(ml(m.k)):''}</div><div class="grp">
-   <button class="sr" id="s-newm">${svg('cal')}<span class="sn">Nowy miesiąc</span><span class="chev">›</span></button>
-   ${m?`<button class="sr" id="s-ren">${svg('edit')}<span class="sn">Zmień datę miesiąca</span><span class="sv">${esc(ml(m.k))}</span><span class="chev">›</span></button>
-   <button class="sr" id="s-csv">${svg('copy')}<span class="sn">Kopiuj jako tabelę</span><span class="sv">do Arkuszy</span></button>
-   <button class="sr" id="s-del" style="color:var(--danger)">${svg('trash')}<span class="sn">Usuń miesiąc</span></button>`:''}</div>
+
   <div class="lbl">Aplikacja</div><div class="grp"><button class="sr" id="s-upd">${svg('upd')}<span class="sn">Aktualizacja</span><span class="sv">wersja ${APP_VERSION}</span><span class="chev">›</span></button></div>
   <p class="hint" style="margin:8px 8px 0">Sprawdza, czy na serwerze jest nowsza wersja, i ją instaluje. Twoje dane zostają w telefonie.</p>`;
 }

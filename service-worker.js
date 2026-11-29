@@ -1,6 +1,6 @@
 // Budżet – service worker: aplikacja działa offline (cache plików aplikacji).
 // Przy zmianie plików podnieś numer wersji, żeby telefony pobrały nową wersję.
-const CACHE_NAME = "budzet-shell-v2.1.0";
+const CACHE_NAME = "budzet-shell-v2.2.0";
 const SHELL_FILES = [
   "./",
   "./index.html",
