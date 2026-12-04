@@ -223,7 +223,7 @@ div.sr{cursor:default}
 <input type="file" id="fopen" accept=".json,application/json" hidden>
 <script>
 {
-const APP_VERSION='5.4';
+const APP_VERSION='5.5';
 const LS='budzet_data',LSF='budzet_file_saved';
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -411,7 +411,7 @@ function row(x,sec,i){
 function vSec(m,sec){
   const list=m[sec];
   return `<div class="th"><span>Nazwa (${list.length})</span><span>Kwota</span></div><div class="rows">${list.map((x,i)=>row(x,sec,i)).join('')||'<div class="empty">Brak pozycji w tej sekcji.</div>'}</div>
-  ${locked()?'':'<p class="hint" style="text-align:center;margin:6px 0 0">Dotknij dwa razy, aby edytować · przytrzymaj i przesuń, aby zmienić kolejność.</p>'}<div class="sumr"><span>Suma</span><span>${zl(sum(list))}</span></div>${locked()?'':`<button class="add" data-add="${sec}">+ Dodaj pozycję</button>`}`;
+  ${locked()?'':'<p class="hint" style="text-align:center;margin:6px 0 0">Dotknij dwa razy, aby edytować · przytrzymaj i przesuń, aby zmienić kolejność.</p>'}<div class="sumr"><span>Suma</span><span>${zl(sum(list))}</span></div>${sec==='inc'?'':(()=>{const left=r2(list.filter(x=>!x.p).reduce((s,x)=>s+(+x.a||0),0));return `<div class="sumr" style="padding-top:2px;font-size:14px"><span style="color:var(--text-muted)">Zostało do zapłaty</span><span class="${left>0.004?'c5':'c2'}">${zl(left)}</span></div>`})()}${locked()?'':`<button class="add" data-add="${sec}">+ Dodaj pozycję</button>`}`;
 }
 function mCard(x){return `<div class="r${x.k===cur?' cur':''}" data-hm="${esc(x.k)}"><div class="rt"><span class="rn">${esc(ml(x.k))}${x.k===S.months[0]?.k?' <span class="tag">aktualny</span>':''}${x.k===cur&&x.k!==S.months[0]?.k?' <span class="tag">otwarty</span>':''}</span><span class="rs">Dochody ${zl(x.inc)} · wydatki ${zl(x.exp)}</span></div><div class="am"><b class="${x.bal<0?'neg':'pos'}">${zl(x.bal)}</b><i>bilans</i></div><button class="hdel" data-hdel="${esc(x.k)}" aria-label="Usuń ${esc(ml(x.k))}">${svg('trash')}</button></div>`}
 function vHist(){
